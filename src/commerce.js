@@ -486,7 +486,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
     } catch (error) { throw storageFailure('Cart storage is unavailable.', error); }
   };
   // The active pointer and the raw bytes of every journal record and legacy key (a superset of every relevant record).
-  function snapshotSafety() {
+  function snapshotSafety(trackRevision = false) {
     if (!storage) throw storageFailure('Cart storage is unavailable.');
     const entries = new Map();
     for (const key of storageKeys()) if (key?.startsWith(UNSAFE_RECORD_PREFIX)) entries.set(key, readKey(key));
@@ -494,15 +494,24 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
       const raw = readKey(key);
       if (raw !== null) entries.set(key, raw);
     }
-    return { pointer: readKey(SHOPIFY_CART_KEY), entries };
+    return { pointer: readKey(SHOPIFY_CART_KEY), entries,
+      ...(trackRevision ? { revision: readKey(CART_REVISION_KEY) } : {}) };
   }
-  // Membership and exact bytes must match; called synchronously right before every local effect.
-  function assertSafetySnapshot(expected) {
-    const current = snapshotSafety();
-    if (current.pointer !== expected.pointer || current.entries.size !== expected.entries.size ||
-      [...expected.entries].some(([key, raw]) => current.entries.get(key) !== raw)) {
-      throw conflict('The cart’s safety records changed while it was being checked.');
+  // Only a quantity operation can observe foreign retirement. Forget an accepted
+  // disappearance so a later reappearance is checked as an unexpected new key.
+  function assertSafetySnapshot(expected, op) {
+    const tracksRevision = Object.hasOwn(expected, 'revision');
+    const current = snapshotSafety(tracksRevision);
+    const changed = () => conflict('The cart’s safety records changed while it was being checked.');
+    if (current.pointer !== expected.pointer || current.revision !== expected.revision ||
+      [...current.entries].some(([key, raw]) => !expected.entries.has(key) || expected.entries.get(key) !== raw)) throw changed();
+    const retired = [];
+    for (const [key, raw] of expected.entries) {
+      if (current.entries.has(key)) continue;
+      if (!tracksRevision || !op || key === op.key || !isRetirableJournal(key, raw) || readKey(key) !== null) throw changed();
+      retired.push(key);
     }
+    for (const key of retired) expected.entries.delete(key);
   }
   // Writes `value` only if the key still holds exactly `expected` (null: absent), then reads it back.
   function writeOwnedRecord(snapshot, key, value, expected) {
@@ -527,11 +536,12 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
     if (snapshot) snapshot.pointer = next;
   }
   // Revision is a notification, never ownership. Before dispatch it must land (`strict`).
-  const announceCartChange = (strict = false) => {
+  const announceCartChange = (strict = false, snapshot) => {
     const value = `${Date.now()}:${Math.random()}`;
     try {
       storage?.setItem(CART_REVISION_KEY, value);
       if (strict && storage?.getItem(CART_REVISION_KEY) !== value) throw new Error('Cart revision did not persist.');
+      if (snapshot && Object.hasOwn(snapshot, 'revision')) snapshot.revision = value;
     } catch (error) { if (strict) throw error; }
   };
 
@@ -561,6 +571,42 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
   const provablyUndispatched = record => !record.malformed && record.dispatched === false && !record.step &&
     record.status === (record.v === JOURNAL_VERSION ? 'prepared' : 'pending') && !record.candidateCartId &&
     !record.candidateCartIds?.length && !record.createIntent && !record.recovery?.candidateCartId && !record.recovery?.supersededRecords?.length;
+  const nonGatingJournal = record => record.status === 'terminal' || provablyUndispatched(record);
+
+  // Admission also recognizes older records and resolved recovery evidence. For
+  // disappearance, require the shape of a current-format operation we can verify
+  // without interpreting any recovery, freeze or legacy evidence.
+  function isRetirableJournal(key, raw) {
+    if (!key.startsWith(UNSAFE_RECORD_PREFIX) || typeof raw !== 'string') return false;
+    const record = parseRecord(key, raw);
+    if (record.malformed || !nonGatingJournal(record) || record.v !== JOURNAL_VERSION ||
+      typeof record.owner !== 'string' || !record.owner || key !== UNSAFE_RECORD_PREFIX + record.owner ||
+      !trustedCartId(record.cartId) || !Number.isFinite(record.createdAt) ||
+      typeof record.kind !== 'string' || !record.kind || !Array.isArray(record.kinds) || !record.kinds.length ||
+      !record.kinds.every(kind => typeof kind === 'string' && kind) || !Array.isArray(record.steps) ||
+      record.type !== undefined || record.recovery !== undefined || record.adopting !== undefined ||
+      record.conflictingIds !== undefined || record.candidateCartIds !== undefined ||
+      record.absentCartId !== undefined || record.mismatch !== undefined) return false;
+    if (!record.dispatched) {
+      return record.dispatched === false && record.steps.length === 0 && record.step === undefined &&
+        record.before === undefined && record.createIntent === undefined && record.candidateCartId === undefined &&
+        (record.status === 'prepared' || record.resolution === 'completed' && Number.isFinite(record.resolvedAt));
+    }
+    const validStep = (step, index) => plainObject(step) && step.n === index + 1 &&
+      typeof step.field === 'string' &&
+      /^cart(?:Create|LinesAdd|LinesUpdate|LinesRemove|AttributesUpdate|DiscountCodesUpdate)$/.test(step.field) &&
+      (step.target === CREATE_PENDING && step.field === 'cartCreate' || step.target === record.cartId);
+    return record.status === 'terminal' && record.dispatched === true &&
+      ['completed', 'observed unchanged'].includes(record.resolution) && Number.isFinite(record.resolvedAt) &&
+      (record.candidateCartId === undefined || record.candidateCartId === record.cartId) &&
+      (record.before === undefined || plainObject(record.before) && record.before.id === record.cartId &&
+        Array.isArray(record.before.lines) && Array.isArray(record.before.discountCodes)) &&
+      (record.createIntent === undefined || Array.isArray(record.createIntent) && record.candidateCartId === record.cartId) &&
+      record.steps.every((step, index) => validStep(step, index) &&
+        ['progressed', 'unchanged', 'reconciled'].includes(step.outcome)) &&
+      validStep(record.step, record.steps.length) && record.step.state === 'dispatched-unknown' &&
+      (record.step.pre === null || typeof record.step.pre === 'string');
+  }
   const recordCandidates = record => [record.candidateCartId, ...(record.candidateCartIds || []), record.recovery?.candidateCartId,
     record.adopting?.candidate].filter(id => typeof id === 'string');
   // Whether a live record gates `cartId` (null: no active cart). Unreadable records gate everything; a first-cart
@@ -577,7 +623,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
         if (record.malformed || record.cartId === cartId) records.push({ ...record, legacy: true });
         continue;
       }
-      if (record.status === 'terminal' || provablyUndispatched(record)) continue;
+      if (nonGatingJournal(record)) continue;
       if (recordApplies(record, cartId)) records.push(record);
     }
     return records;
@@ -1044,17 +1090,17 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
     const attempted = JSON.stringify(next);
     let attemptedWrite = false;
     try {
-      assertSafetySnapshot(op.snapshot);
+      assertSafetySnapshot(op.snapshot, op);
       // Other tabs must learn of a possible write before its first dispatch; a failed notice sends nothing.
       if (!op.announced) {
-        announceCartChange(true);
+        announceCartChange(true, op.snapshot);
         op.announced = true;
-        assertSafetySnapshot(op.snapshot);
+        assertSafetySnapshot(op.snapshot, op);
       }
       attemptedWrite = true;
       op.raw = writeOwnedRecord(op.snapshot, op.key, attempted, previous);
       op.record = next;
-      assertSafetySnapshot(op.snapshot);
+      assertSafetySnapshot(op.snapshot, op);
     } catch (error) {
       let restored = false;
       try {
@@ -1070,6 +1116,15 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
         op.record = previousRecord;
       }
       if (!restored || error.code === 'cart-changed') op.skipCleanup = true;
+      // A pre-arm conflict can leave the original prepared bytes in place. No
+      // earlier step may have crossed the dispatch boundary, even if this step
+      // was never sent. The exact remove also protects a replacement owner.
+      if (restored && error.code === 'cart-changed' && !op.armed && !op.current && !op.steps.length &&
+        !op.unpersisted && op.record.status === 'prepared' && provablyUndispatched(op.record) &&
+        op.record.steps.length === 0 && op.record.owner === op.owner && op.key === UNSAFE_RECORD_PREFIX + op.owner &&
+        op.raw === JSON.stringify(op.record)) {
+        try { removeOwnedRecord(op.snapshot, op.key, op.raw); } catch { /* Exact ownership or storage could not be confirmed. */ }
+      }
       if (!restored) unpersistedUnsafe.add(op.record.cartId);
       throw error.code === 'cart-changed' ? error : storageFailure('Cart safety storage is unavailable.', error);
     }
@@ -1252,7 +1307,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
       (rekeyed && !corroborated) || (!exact && !(rotate && corroborated && matchesRotatedPairing(lines, after.lines)))) {
       throw unverified('Shopify returned an unexpected intermediate glove and Break-In configuration.');
     }
-    assertSafetySnapshot(op.snapshot);
+    assertSafetySnapshot(op.snapshot, op);
     step.continuation = { owner: op.owner, raw: op.raw, step: step.n, target: after.id, stamp: after.stamp,
       body: JSON.stringify([field, variables]) };
   }
@@ -2733,7 +2788,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
   // and settles only from the operation's own verified state: completed, or every armed step observed unchanged.
   // An error code never proves settlement; anything else stays unresolved and blocks across reload.
   async function journaled(name, kind, operation) {
-    const snapshot = snapshotSafety();
+    const snapshot = snapshotSafety(kind === 'quantity update');
     const target = snapshot.pointer || CREATE_PENDING;
     const gates = liveRecords(snapshot, snapshot.pointer);
     const blocked = gates.length || unpersistedUnsafe.has(target) || target === CREATE_PENDING && unpersistedCandidates.size;
