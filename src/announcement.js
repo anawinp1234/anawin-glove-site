@@ -1,4 +1,4 @@
 export const announcement = {
   enabled: true,
-  message: 'CYBER WEEKEND: $40 OFF GLOVES WITH CODE CYBERTRON · FREE U.S. SHIPPING'
+  message: 'BLACK FRIDAY: $30 OFF PREORDERS WITH CODE PREORDER30 · FREE U.S. SHIPPING'
 };
