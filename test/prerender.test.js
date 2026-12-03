@@ -34,14 +34,14 @@ test('all 17 public routes have complete raw HTML and unique route metadata', ()
 
 test('prerendered shipping copy covers seven destinations while cart totals remain before shipping', () => {
   const shipping = htmlFor('/shipping');
-  assert.match(shipping, /We currently ship to the United States, Canada, Australia, Japan, South Korea, Mexico, and the Philippines\./);
-  assert.match(shipping, /<meta name="description" content="ANAWIN ships to the United States, Canada, Australia, Japan, South Korea, Mexico, and the Philippines\. International shipping rates are calculated at checkout\./);
+  assert.match(shipping, /We currently ship to the United States, Canada, Australia, New Zealand, Japan, South Korea, the Philippines, Mexico, Brazil, and Austria\./);
+  assert.match(shipping, /<meta name="description" content="ANAWIN ships to the United States, Canada, Australia, New Zealand, Japan, South Korea, the Philippines, Mexico, Brazil, and Austria\. International shipping rates are calculated at checkout\./);
   assert.match(shipping, /Standard Shipping — FREE/);
   assert.match(shipping, /International shipping rates and available services are calculated at checkout based on destination and shipping method\./);
   assert.doesNotMatch(shipping.replace(/<aside class="announcement-bar"[\s\S]*?<\/aside>/, ''), /\$\d+|Express Shipping —/);
   for (const product of localProducts) {
     const html = htmlFor(productPath(product));
-    assert.match(html, /International shipping available to Canada, Australia, Japan, South Korea, Mexico, and the Philippines\./);
+    assert.match(html, /International shipping available to Canada, Australia, New Zealand, Japan, South Korea, the Philippines, Mexico, Brazil, and Austria\./);
     assert.match(html, /International rates are calculated at checkout\./);
     assert.match(html, /Free U\.S\. standard shipping\./);
   }
