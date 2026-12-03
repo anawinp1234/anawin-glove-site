@@ -83,7 +83,7 @@ export const seoRoutes = Object.freeze({
   },
   '/shipping': {
     title: 'Shipping Policy | ANAWIN',
-    description: 'ANAWIN ships to the United States, Canada, Australia, Japan, South Korea, Mexico, and the Philippines. International shipping rates are calculated at checkout.',
+    description: 'ANAWIN ships to the United States, Canada, Australia, New Zealand, Japan, South Korea, the Philippines, Mexico, Brazil, and Austria. International shipping rates are calculated at checkout.',
     image: homeImage,
     type: 'website'
   },
