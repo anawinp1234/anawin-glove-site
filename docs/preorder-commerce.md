@@ -18,7 +18,7 @@ Store `ignvv0-zh.myshopify.com`, Storefront API `2026-07`, public Headless token
 | `custom.preorder_ship_estimate` on the service product | `metafield(namespace:"custom", key:"preorder_ship_estimate")` | `null`. It is either not set or not exposed to the Storefront API. The gloves could not be checked because they are hidden. |
 | Inventory quantity | `quantityAvailable` | `ACCESS_DENIED`: the token lacks `unauthenticated_read_product_inventory` |
 | Shop payments | `shop.paymentSettings` | base currency USD, country US. Presentment currencies are AUD, CAD, JPY, KRW, PHP and USD. Wallets are Shop Pay, Apple Pay and Google Pay. |
-| Ship-to / localization | `shipsToCountries`, `localization.availableCountries` | AU, CA, JP, KR, MX, PH and US. MX uses USD; each other country uses its own currency. |
+| Ship-to / localization | `shipsToCountries`, `localization.availableCountries` | AT, AU, BR, CA, JP, KR, MX, NZ, PH and US. MX uses USD; each other country uses its own currency. |
 
 **Interpretation.** The four full-size products are not published to the Headless channel, or are otherwise unavailable to this token. On November 11 all seven variants returned $285.00; today they return nothing. Their current Admin price cannot be read from the Storefront API.
 
