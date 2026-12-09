@@ -1,4 +1,4 @@
 export const announcement = {
   enabled: true,
-  message: '$30 OFF PREORDERS WITH CODE PREORDER30 · FREE U.S. SHIPPING'
+  message: 'CHRISTMAS SALE: $20 OFF ALL GLOVES WITH CODE ELFONTHESHELF · FREE U.S. SHIPPING'
 };
