@@ -41,8 +41,8 @@ test('the product query optionally reads custom.preorder_ship_estimate', async (
   assert.equal(byId['full-black'].shopifyPreorderShipEstimate, null, 'unset or unexposed metafield');
   assert.equal(byId['full-orange'].shopifyPreorderShipEstimate, null, 'field absent from the response');
   assert.equal(Object.hasOwn(byId.black, 'shopifyPreorderShipEstimate'), false, 'trainers are unchanged');
-  // Production catalog: no launched preorder sells unless Shopify returns its exact estimate.
-  for (const product of products) assert.equal(preorderState(product).status, product.line === 'full-size' ? 'blocked' : 'inactive', product.id);
+  // A leftover preorder metafield does not put a released model back on preorder.
+  for (const product of products) assert.equal(preorderState(product).status, 'inactive', product.id);
   assert.equal(PREORDER_CHECKOUT.chargedInFullAtCheckout, true);
 });
 

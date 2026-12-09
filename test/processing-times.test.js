@@ -17,9 +17,10 @@ import { productPath } from '../src/seo.js';
 // estimate; break-in time comes on top of it, and only for the glove receiving the service.
 const ESTIMATE = 'December 4-10, 2026';
 const LATER = 'January 8-14, 2027';
+const preorderCatalog = fullSizeProducts.map(product => ({ ...product, preorder: { enabled: true, shipEstimate: ESTIMATE } }));
 const variants = [{ id: 'gid://variant/right', availableForSale: true, selectedOptions: [{ name: 'Throwing Hand', value: 'Right' }], price: { amount: '295.00', currencyCode: 'USD' } }];
 const live = (product, overrides = {}) => ({ ...product, available: true, variants, merchandiseId: variants[0].id, shopifyPreorderShipEstimate: ESTIMATE, ...overrides });
-const confirmed = fullSizeProducts.map(product => live(product));
+const confirmed = preorderCatalog.map(product => live(product));
 const renderer = (fullSize, extra = {}) => createStorefrontRenderer({ products: [...localProducts, ...fullSize], breakInService,
   fullSizeService: { ...fullSizeBreakInService, available: true }, ...extra });
 const active = renderer(confirmed);
@@ -37,7 +38,7 @@ const unconfirmed = {
   'missing Shopify estimate': renderer(confirmed.map(product => ({ ...product, shopifyPreorderShipEstimate: null }))),
   'mismatched estimate': renderer(confirmed.map(product => ({ ...product, shopifyPreorderShipEstimate: LATER }))),
   'Shopify error': renderer(confirmed, { commerceError: 'Shopify unavailable' }),
-  'Shopify loading': renderer(fullSizeProducts, { commerceLoading: true })
+  'Shopify loading': renderer(preorderCatalog, { commerceLoading: true })
 };
 
 test('the 1–3 business day processing promise is scoped to in-stock orders in every state', () => {

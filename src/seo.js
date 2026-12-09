@@ -123,10 +123,8 @@ const escapeAttribute = value => String(value).replace(/[&<>"']/g, character => 
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
 
-// Full-size gloves get Product/Offer markup only when the catalog configures them as a preorder.
-// Their build-time offer carries no availability or delivery time: Shopify must confirm the preorder,
-// so availability (https://schema.org/PreOrder, never InStock) is added only by worker/product-offer.js.
-function preorderJsonLd(product, normalizedPath) {
+// Live availability is added by the Worker after Shopify confirms it.
+function fullSizeJsonLd(product, normalizedPath) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -141,8 +139,7 @@ function preorderJsonLd(product, normalizedPath) {
       url: canonicalOrigin + normalizedPath,
       priceCurrency: product.currencyCode,
       price: Number(product.price).toFixed(2),
-      // Points at the shared policy on /shipping instead of restating it: preorder handling and
-      // transit times are not published, so this offer must not claim any.
+      // The shared policy carries no offer-specific handling or transit times.
       shippingDetails: { '@type': 'OfferShippingDetails', hasShippingService: { '@id': usShippingServiceId } }
     }
   };
@@ -151,8 +148,9 @@ function preorderJsonLd(product, normalizedPath) {
 export function productJsonLd(path, { fullSize = fullSizeProducts } = {}) {
   const normalizedPath = normalizePath(path);
   if (!normalizedPath.startsWith('/product/') || !routeMetadata(normalizedPath)) return null;
-  const preorder = fullSize.find(item => normalizedPath === productPath(item) && preorderConfigured(item));
-  if (preorder) return preorderJsonLd(preorder, normalizedPath);
+  const fullSizeProduct = fullSize.find(item => normalizedPath === productPath(item) &&
+    (preorderConfigured(item) || item.comingSoon === false && !item.preorder));
+  if (fullSizeProduct) return fullSizeJsonLd(fullSizeProduct, normalizedPath);
   const product = localProducts.find(item => normalizedPath === productPath(item));
   // Coming-soon gloves are not purchasable, so they get no Product offer markup.
   if (!product) return null;

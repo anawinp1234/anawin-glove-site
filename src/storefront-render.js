@@ -183,16 +183,21 @@ function productCard(product, index, eagerFirst) {
 
 // Shopify-loaded data (availability, preorder estimate) when present; otherwise the catalog entry.
 const liveProduct = product => products.find(item => item.id === product.id) || product;
-// A full-size glove is labelled Preorder only once Shopify confirmed it; anything else stays Coming soon.
-const fullSizeStatus = product => preorderState(liveProduct(product)).status === 'active' ? PREORDER_LABEL : 'Coming soon';
-// Card and link labels: a catalog preorder also reads Preorder while Shopify loads. Purchase controls still wait for Shopify.
-const fullSizeCardStatus = product => fullSizeStatus(product) === PREORDER_LABEL || commerceLoading && preorderConfigured(product) ? PREORDER_LABEL : 'Coming soon';
-// Preorder policy and FAQ copy appear in full only while Shopify has confirmed at least one active preorder.
-const preorderActive = () => !commerceError && fullSizeProducts.some(product => fullSizeStatus(product) === PREORDER_LABEL);
+const AVAILABLE_NOW = 'Available Now';
+function fullSizeCardStatus(product) {
+  const live = liveProduct(product);
+  if (live.comingSoon) return 'Coming soon';
+  if (commerceError) return 'Currently unavailable';
+  if (commerceLoading) return preorderConfigured(live) ? PREORDER_LABEL : 'Checking availability…';
+  const preorder = preorderState(live);
+  if (preorder.status === 'active') return PREORDER_LABEL;
+  return preorder.status === 'inactive' && live.available ? AVAILABLE_NOW : 'Currently unavailable';
+}
+const preorderActive = () => !commerceError && fullSizeProducts.some(product => preorderState(liveProduct(product)).status === 'active');
 // Otherwise, while the catalog still sells preorders (Shopify loading, failing or blocking them), only the
 // placed-order guidance shows: no estimate, payment note or wording that a new preorder can be placed.
 const preorderGuidance = () => preorderActive() ? 'active' : fullSizeProducts.some(product => preorderConfigured(liveProduct(product))) ? 'placed' : null;
-const fullSizeCue = () => `${fullSizeProducts.length} full-size gloves${fullSizeProducts.some(product => fullSizeCardStatus(product) === PREORDER_LABEL) ? '' : ' · Coming soon'}`;
+const fullSizeCue = () => `${fullSizeProducts.length} full-size gloves${fullSizeProducts.every(product => product.comingSoon) ? ' · Coming soon' : ''}`;
 
 function fullSizeCard(product, index) {
   return `<article class="product-card full-size-card reveal" data-product="${escapeHtml(product.id)}" style="--delay:${index * 80}ms;--card-accent:${escapeHtml(product.accentColor)}">
@@ -304,7 +309,7 @@ function fullSizeBreakInDetails(product, preorderView = null, showsEstimate = fa
   const group = (name, legend, values, help = '') => `<fieldset><legend>${escapeHtml(legend)}</legend>${help ? `<p id="${name}-help" class="full-size-shaping-help">${escapeHtml(help)}</p>` : ''}${choices(name, values)}${fieldError(name)}</fieldset>`;
   return `<section class="full-size-service" aria-label="Full-Service Break-In">
     <label class="service-option"><input type="checkbox" data-full-size-break-in ${preorderView && preorderView !== 'open' || product.comingSoon === false && (commerceLoading || Boolean(commerceError) || !product.available || service.available === false) ? 'disabled' : ''} aria-controls="full-size-break-in-options" aria-expanded="false" aria-describedby="full-size-break-in-description full-size-break-in-timing"><span class="service-content"><span class="service-heading"><strong>${escapeHtml(service.name)}</strong><b>+${money(service.price, service.currencyCode)}</b></span><small id="full-size-break-in-description">${escapeHtml(service.copy)}</small><small class="service-timing" id="full-size-break-in-timing">${showsEstimate ? escapeHtml(PREORDER_BREAK_IN_NOTE) : 'Adds 2–5 business days'}</small></span></label>
-    ${['open', 'checking'].includes(preorderView) ? '' : '<p class="full-size-service-availability">Available to add when this glove launches.</p>'}
+    ${product.comingSoon ? '<p class="full-size-service-availability">Available to add when this glove launches.</p>' : service.available === false && !commerceLoading ? '<p class="full-size-service-availability">Break-In Service is currently unavailable.</p>' : ''}
     <section id="full-size-break-in-options" class="break-in-customization" data-full-size-customization hidden aria-labelledby="full-size-service-heading"><h2 id="full-size-service-heading">Customize Your Break-In</h2><p class="full-size-selected-glove">${escapeHtml(product.title)} · <span data-full-size-selected-hand>Choose throw hand above</span></p>
       ${group('full-size-wearing-style', 'How do you wear your glove?', service.wearingStyles)}
       <div class="break-in-text-field" data-full-size-other-placement hidden><label for="full-size-finger-placement">Describe your finger placement (required)</label><textarea id="full-size-finger-placement" name="full-size-finger-placement" rows="3" maxlength="2000"></textarea>${fieldError('full-size-finger-placement')}</div>
@@ -336,6 +341,9 @@ function fullSizePurchase(product, purchasable, { view, estimate }) {
   if (view === 'checking') return '<button type="button" class="add-button" disabled aria-describedby="full-size-setup-summary">Checking availability…</button>';
   if (view === 'unavailable') return `<p id="full-size-preorder-status" class="purchase-status">${escapeHtml(product.name)} isn’t available to order right now. Sign up below to hear when it is.</p>
       <button type="button" class="add-button" disabled aria-describedby="full-size-preorder-status full-size-setup-summary">Unavailable</button>`;
+  if (!product.comingSoon && !purchasable) {
+    return `<button type="button" class="add-button" disabled aria-describedby="full-size-setup-summary">${commerceLoading ? 'Checking availability…' : 'Unavailable'}</button>`;
+  }
   return purchasable ? `<button type="button" class="add-button" data-add="${escapeHtml(product.id)}" aria-describedby="full-size-setup-summary">Add to cart</button>` : '<button type="button" class="add-button" disabled aria-describedby="full-size-setup-summary">Add to cart — Coming soon</button>';
 }
 
@@ -347,7 +355,7 @@ function fullSizePage(product) {
   const availabilityLabel = preorder.view === 'open' || preorder.view === 'checking' && preorder.estimate ? `<p class="preorder-status"><span class="preorder-badge">${PREORDER_LABEL}</span></p>`
     : preorder.view === 'checking' ? ''
       : preorder.view === 'unavailable' ? '<p class="coming-soon-price">Currently unavailable</p>'
-        : purchasable ? '' : '<p class="coming-soon-price">Coming soon</p>';
+        : `<p class="coming-soon-price">${fullSizeCardStatus(product)}</p>`;
   const accentStyle = `--pdp-accent:${escapeHtml(product.accentColor)};--pdp-accent-background:${escapeHtml(product.accentBackground)};${outlineStyle(product)}`;
   const count = product.images.length;
   const modelSwitcher = `<nav class="model-switcher" aria-label="Full-size glove colorways"><span class="model-switcher-label">Colorways</span><div class="model-switcher-options">${fullSizeProducts.map(model => model.id === product.id
@@ -364,7 +372,7 @@ function fullSizePage(product) {
       <p id="full-size-setup-summary" class="visually-hidden" data-full-size-setup-summary data-price="${product.price}" data-currency="${escapeHtml(product.currencyCode)}" data-model="${escapeHtml(product.title)}"${preorder.estimate ? ' data-preorder' : ''} role="status" aria-live="polite" aria-atomic="true">Your setup: ${escapeHtml(product.title)} · Throw hand: ${escapeHtml(onlyHand || 'Choose one')} · Wrist fit: Regular · No break-in service. Total before shipping/tax: ${money(purchasePrice(product, fullSizeService, false), product.currencyCode)}.</p>
       <p data-full-size-error role="alert" tabindex="-1" hidden></p>
       ${fullSizePurchase(product, purchasable, preorder)}
-      ${preorder.view === 'open' || preorder.estimate ? '' : `<section class="pdp-notify" aria-labelledby="notify-heading"><h2 id="notify-heading">Get notified at launch</h2><p>Be the first to hear when the full-size ${escapeHtml(product.name)} glove is available.</p>${newsletterFormMarkup(`notify-${product.color}`)}</section>`}
+      ${purchasable || commerceLoading || preorder.estimate ? '' : `<section class="pdp-notify" aria-labelledby="notify-heading"><h2 id="notify-heading">${product.comingSoon ? 'Get notified at launch' : 'Get notified when available'}</h2><p>Be the first to hear when the full-size ${escapeHtml(product.name)} glove is available.</p>${newsletterFormMarkup(`notify-${product.color}`)}</section>`}
       ${productAccordions(product)}
 
       <div class="purchase-trust" aria-label="Store information"><p><a href="/shipping" data-link>Free U.S. shipping</a> <span aria-hidden="true">·</span> <a href="/returns" data-link>30-day returns</a> <span aria-hidden="true">·</span> <a href="/warranty" data-link>1-year limited warranty</a></p></div>
@@ -412,7 +420,7 @@ function productPage(product) {
 
 function gloveLinkCard(product) {
   const role = product.line === 'full-size' ? product.specs.find(([label]) => label === 'Position')[1] : 'Trainer';
-  return `<a class="other-glove-card" href="${productPath(product)}" data-link data-product="${escapeHtml(product.id)}">${gloveThumbnail(product, '', '(max-width: 760px) 92px, 120px', 'lazy')}<span class="other-glove-meta"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(`${role} · ${product.tone}`)}</small>${product.line === 'full-size' && (product.comingSoon || fullSizeCardStatus(product) === PREORDER_LABEL) ? `<small class="other-glove-status">${fullSizeCardStatus(product)}</small>` : ''}</span>${arrow()}</a>`;
+  return `<a class="other-glove-card" href="${productPath(product)}" data-link data-product="${escapeHtml(product.id)}">${gloveThumbnail(product, '', '(max-width: 760px) 92px, 120px', 'lazy')}<span class="other-glove-meta"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(`${role} · ${product.tone}`)}</small>${product.line === 'full-size' ? `<small class="other-glove-status">${fullSizeCardStatus(product)}</small>` : ''}</span>${arrow()}</a>`;
 }
 
 function about() {

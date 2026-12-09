@@ -8,7 +8,7 @@ import { productJsonLd, productPath } from '../src/seo.js';
 const renderer = createStorefrontRenderer({ products: localProducts, breakInService });
 const publicFile = path => new URL(`../public${path}`, import.meta.url);
 
-test('full-size gloves are preorders kept out of the local trainer catalog', () => {
+test('full-size gloves are kept out of the local trainer catalog', () => {
   assert.deepEqual(fullSizeProducts.map(product => product.color), ['mint', 'black', 'camel', 'orange']);
   for (const product of fullSizeProducts) {
     assert.equal(product.comingSoon, false);
@@ -57,7 +57,7 @@ test('Home and Shop show a full-size section with every colorway', () => {
     assert.match(html, /FULL-SIZE<br><em>GLOVES<\/em>|FULL-SIZE GLOVES/);
     assert.deepEqual([...html.matchAll(/<article class="product-card full-size-card[^>]*data-product="([^"]+)"/g)].map(match => match[1]),
       fullSizeProducts.map(product => product.id));
-    assert.equal((html.match(/Coming soon<\/strong>/g) || []).length, fullSizeProducts.length);
+    assert.equal((html.match(/Currently unavailable<\/strong>/g) || []).length, fullSizeProducts.length);
   }
 });
 
@@ -134,7 +134,7 @@ test('the replacement orange palm offers responsive sizes and its full canvas fo
   assert.equal(existsSync(publicFile('/images/full-size/orange-palm-408.webp')), false);
 });
 
-test('full-size pages offer the confirmed throw-hand options and stay disabled until Shopify confirms the preorder', () => {
+test('full-size pages offer the confirmed throw-hand options and stay disabled until Shopify confirms availability', () => {
   const expected = {
     mint: ['Right-Hand Throw (worn on left hand)', 'Left-Hand Throw (worn on right hand)'],
     black: ['Right-Hand Throw (worn on left hand)', 'Left-Hand Throw (worn on right hand)'],

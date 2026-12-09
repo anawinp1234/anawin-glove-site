@@ -8,7 +8,6 @@ import {
 } from '../worker/product-offer.js';
 
 const ESTIMATE = 'first week of December 2026';
-const LAUNCH_ESTIMATE = 'December 4-10, 2026';
 // Every full-size model back in Coming Soon, so each test can enable exactly one preorder.
 const comingSoonCatalog = fullSizeProducts.map(product => ({ ...product, comingSoon: true, preorder: { enabled: false, shipEstimate: null } }));
 const preorderCatalog = comingSoonCatalog.map(product => product.id === 'full-mint'
@@ -26,7 +25,7 @@ test('Coming Soon full-size pages keep Product/Offer JSON-LD absent', () => {
   assert.deepEqual(preorderOfferPages(comingSoonCatalog), {});
 });
 
-test('launched preorder pages publish an Offer without build-time availability, including the built HTML', () => {
+test('released full-size pages publish an Offer without build-time availability, including the built HTML', () => {
   assert.equal(PREORDER_CHECKOUT.chargedInFullAtCheckout, true);
   for (const product of fullSizeProducts) {
     const path = productPath(product);
@@ -35,8 +34,18 @@ test('launched preorder pages publish an Offer without build-time availability, 
     assert.match(built, /data-anawin-product/, path);
     assert.doesNotMatch(built, /schema\.org\/(InStock|PreOrder)|Add to cart — Coming soon/, path);
   }
-  assert.deepEqual(preorderOfferPages(), { mi26: LAUNCH_ESTIMATE, bl50: LAUNCH_ESTIMATE, cm24: LAUNCH_ESTIMATE, or17: LAUNCH_ESTIMATE });
+  assert.deepEqual(preorderOfferPages(), {});
   assert.equal(OFFER_PAGE.source, '^\\/product\\/(br16|ob16|cl16|mi26|bl50|cm24|or17)$');
+});
+
+test('released full-size offers use live availability across throw-hand variants', () => {
+  const options = offerPageFor('/product/mi26');
+  const unavailable = variant('295.00', false);
+  assert.equal(offerFromStorefront(storefront([unavailable, variant()], ESTIMATE), options).availability,
+    'https://schema.org/InStock');
+  assert.equal(offerFromStorefront(storefront([unavailable, unavailable]), options).availability,
+    'https://schema.org/OutOfStock');
+  assert.equal(offerFromStorefront(storefront([unavailable, variant('300.00')]), options), null);
 });
 
 test('a configured preorder gets a Product offer without build-time availability or delivery time', () => {
@@ -54,7 +63,7 @@ test('a configured preorder gets a Product offer without build-time availability
   assert.equal(productJsonLd('/product/br16', { fullSize: preorderCatalog }).offers.price, '155.00', 'trainers unchanged');
 });
 
-test('every launched preorder offer references the shared U.S. shipping policy and claims no timing', () => {
+test('every full-size offer references the shared U.S. shipping policy and claims no timing', () => {
   assert.equal(usShippingServiceId, 'https://anawinofficial.com/shipping#us-standard-shipping');
   assert.equal(siteJsonLd('/shipping').hasShippingService['@id'], usShippingServiceId, 'the reference resolves on /shipping');
   for (const product of fullSizeProducts) {
@@ -90,7 +99,7 @@ test('the Worker publishes PreOrder, never InStock, for a confirmed preorder', (
 
 test('only catalog-configured preorder pages are synced, with the estimate in the cache key', async () => {
   assert.equal(offerPageFor('/product/mi26', comingSoonCatalog), null);
-  assert.deepEqual(offerPageFor('/product/mi26'), { handle: 'mi26', preorderEstimate: LAUNCH_ESTIMATE });
+  assert.deepEqual(offerPageFor('/product/mi26'), { handle: 'mi26', preorderEstimate: null, multipleVariants: true });
   assert.deepEqual(offerPageFor('/product/mi26', preorderCatalog), { handle: 'mi26', preorderEstimate: ESTIMATE });
   assert.equal(offerPageFor('/product/bl50', preorderCatalog), null);
   assert.deepEqual(offerPageFor('/product/br16'), { handle: 'br16', preorderEstimate: null });

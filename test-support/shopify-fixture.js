@@ -1,9 +1,7 @@
 import { createShopifyCommerce } from '../src/commerce.js';
-import { fullSizeProducts } from '../src/catalog.js';
 import { fixtureProfile } from './commerce-profiles.js';
 
 // By default each full-size glove carries the catalog's approved estimate, as production must.
-const launchMetafields = Object.fromEntries(fullSizeProducts.map(product => [product.name.toLowerCase(), product.preorder.shipEstimate]));
 const assert = { match(value, pattern) { if (!pattern.test(value)) throw new Error(`Fixture query mismatch: ${pattern}`); } };
 // A Web Locks model for one browser profile: shared and exclusive holders, a FIFO queue and ifAvailable.
 export function createLockManager() {
@@ -66,7 +64,7 @@ export function shopifyFixture({ autoSyncChild = true, rekeyOnAttributeUpdate = 
   subtotalOverride = null, discountCodes = [], discountApplications = [], discountAllocations = {},
   discountScenario = null, discountWarnings = [], serviceState = 'available', serviceHandle = 'break-in', timeoutMs,
   recoveryLocks = undefined, fullSize = false, stock: initialStock = {}, profile = fixtureProfile, checkoutHost = profile.checkoutHost,
-  cartAttributesMode = 'replace', metafields = launchMetafields, pageSize = PAGE_LIMIT, cartIdFor = cartGid } = {}) {
+  cartAttributesMode = 'replace', metafields = {}, pageSize = PAGE_LIMIT, cartIdFor = cartGid } = {}) {
   // Cart-level attributes. Shopify does not document whether cartAttributesUpdate replaces or merges, so both are modelled.
   let cartAttributes = [];
   const config = {

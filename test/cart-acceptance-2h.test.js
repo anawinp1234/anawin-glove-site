@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shopifyFixture, createLockManager } from '../test-support/shopify-fixture.js';
 import { createShopifyCommerce, trustedCartId, UNSAFE_RECORD_PREFIX } from '../src/commerce.js';
+import { fullSizeProducts } from '../src/catalog.js';
 import { cartFeedbackMarkup } from '../src/cart-feedback.js';
 
 const ACTIVE = 'anawin-shopify-cart-id';
@@ -137,9 +138,17 @@ for (const [label, path] of Object.entries(ordinaryPaths)) {
   });
 }
 
+function preorderFixture(t) {
+  const mint = fullSizeProducts.find(product => product.id === 'full-mint');
+  const shipEstimate = 'December 4-10, 2026';
+  mint.preorder = { enabled: true, shipEstimate };
+  t.after(() => delete mint.preorder);
+  return shopifyFixture({ fullSize: true, metafields: { mi26: shipEstimate } });
+}
+
 for (const body of [true, false]) {
-  test(`1: preorder attributes saved then answered HTTP 422 (${body ? 'with body' : 'no body'}) block this and later checkouts across reload`, async () => {
-    const fixture = shopifyFixture({ fullSize: true });
+  test(`1: preorder attributes saved then answered HTTP 422 (${body ? 'with body' : 'no body'}) block this and later checkouts across reload`, async t => {
+    const fixture = preorderFixture(t);
     await fixture.commerce.listProducts();
     const cart = await fixture.commerce.addProduct('full-mint', false, undefined, 'gid://variant/mi26-right');
     fixture.faultAfterSave({ status: 422, body });
@@ -159,8 +168,8 @@ for (const body of [true, false]) {
   });
 }
 
-test('1 positive: preorder attributes are written once, verified by a fresh read, then checkout navigates once', async () => {
-  const fixture = shopifyFixture({ fullSize: true });
+test('1 positive: preorder attributes are written once, verified by a fresh read, then checkout navigates once', async t => {
+  const fixture = preorderFixture(t);
   await fixture.commerce.listProducts();
   const cart = await fixture.commerce.addProduct('full-mint', false, undefined, 'gid://variant/mi26-right');
   const result = await checkout(await tab(fixture), cart);
