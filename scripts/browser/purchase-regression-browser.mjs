@@ -3280,43 +3280,24 @@ if (applicationContract === 'combined') {
   }
 }
 
-define('preorder checkout handoff saves the estimate, and an unconfirmed estimate blocks checkout', async () => {
+define('available full-size glove checks out with a leftover preorder metafield', async () => {
+  await control('setMetafield', { handle: 'mi26', value: 'December 4-10, 2026' });
   const tab = await openTab('A');
   await addFullSize(tab, { breakIn: false });
   await control('checkoutMode', { mode: 'rotate' });
-  const estimate = (await tab.eval(`document.querySelector('.cart-body')?.textContent || ''`));
-  const cartId = await storedCartId(tab);
+  const productStatus = await tab.eval(`document.querySelector('.coming-soon-price')?.textContent || ''`);
+  const cartText = await tab.eval(`document.querySelector('.cart-body')?.textContent || ''`);
+  check('baseline', 'the product displays Available Now and the cart has no preorder estimate',
+    productStatus === 'Available Now' && !/Preorder|Estimated to ship/.test(cartText), { productStatus, cartText });
   const start = handoffs.length;
   const logStart = (await requestLog()).length;
   await tab.tap('[data-checkout]');
   await tab.until(`document.title === 'Mock checkout'`, 10000).catch(() => {});
-  await sleep(300);
   const during = (await requestLog()).slice(logStart);
-  const write = during.find(entry => entry.operation === 'UpdateCartAttributes');
   const mine = documentHandoffs(start);
-  const cart = await serverCart(cartId);
-  const saved = cart?.attributes.find(item => item.key === 'Preorder estimated ship')?.value || '';
-  check('baseline', 'preorder handoff writes the estimate to the cart before navigating', !!write && write.attributeKeys.includes('Preorder estimated ship') && (mine[0]?.at ?? 0) >= write.finishedAt, { write, handoff: mine[0] });
-  check('baseline', 'saved estimate names MI26', /^MI26: .+/.test(saved), { saved, cartText: estimate.slice(0, 200) });
-  check('baseline', 'preorder cart hands off once to the final read\'s URL', mine.length === 1 && mine[0].url === during.filter(entry => entry.operation === 'Cart' && entry.checkoutUrl && entry.finishedAt <= mine[0].at).at(-1)?.checkoutUrl, mine);
-  // Shopify now reports a different estimate than the storefront approved: the glove cannot be confirmed.
-  await closeContext(); await control('reset', { scenario }); await newContext();
-  const second = await openTab('B');
-  await addFullSize(second, { breakIn: false });
-  await second.closeCart();
-  await control('setMetafield', { handle: 'mi26', value: 'Ships at an unconfirmed date' });
-  await second.reload(`document.readyState === 'complete' && !!document.querySelector('main')`);
-  await second.openCart();
-  const blockedStart = handoffs.length;
-  if (await second.enabled('[data-checkout]')) {
-    await second.tap('[data-checkout]');
-    await poll(async () => await second.eval(`!document.querySelector('[data-checkout][aria-busy]')`) && (await second.alerts()).length > 0, 8000);
-  }
-  check('baseline', 'an unconfirmed preorder estimate never hands off', !documentHandoffs(blockedStart).length);
-  const drawer = await second.eval(`(() => { const d = document.querySelector('.cart-drawer'); return { text: d?.innerText.replace(/\\s+/g, ' ').slice(0, 600), checkout: document.querySelector('[data-checkout]')?.outerHTML.slice(0, 120) || null }; })()`);
-  // The explanation may be a cart alert or the MI26 row's own notice; either way checkout must not be offered silently.
-  const rowNotice = await second.eval(`[...document.querySelectorAll('.cart-item')].some(row => row.textContent.includes('MI26') && /not available/i.test(row.innerText))`);
-  check('baseline', 'an unconfirmed preorder estimate is explained visibly', (await second.alerts()).length > 0 || rowNotice && !await second.enabled('[data-checkout]'), { alerts: await second.alerts(), rowNotice, drawer });
+  check('baseline', 'checkout does not write preorder attributes', !during.some(entry => entry.operation === 'UpdateCartAttributes'), during);
+  check('baseline', 'checkout hands off once to the final verified URL',
+    mine.length === 1 && mine[0].url === during.filter(entry => entry.operation === 'Cart' && entry.checkoutUrl && entry.finishedAt <= mine[0].at).at(-1)?.checkoutUrl, mine);
 });
 
 define('Web Locks unavailable blocks checkout safely', async () => {

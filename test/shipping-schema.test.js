@@ -33,7 +33,7 @@ function fakeDocument() {
 const blocks = (document, attribute) => document.head.querySelectorAll(`script[type="application/ld+json"][${attribute}]`)
   .map(script => JSON.parse(script.textContent));
 
-test('client navigation keeps the preorder shipping reference and places the shared service only on /shipping', () => {
+test('client navigation keeps the full-size shipping reference and places the shared service only on /shipping', () => {
   const document = fakeDocument();
   updateSeo(document, '/product/mi26');
   assert.deepEqual(blocks(document, 'data-anawin-product')[0].offers.shippingDetails, reference);
@@ -57,11 +57,11 @@ test('client navigation keeps the preorder shipping reference and places the sha
   assert.equal(blocks(document, 'data-anawin-site').length, 0);
 });
 
-test('a Worker-refreshed preorder offer keeps its shipping reference through the rewrite and client navigation', () => {
+test('a Worker-refreshed in-stock offer keeps its shipping reference through the rewrite and client navigation', () => {
   const head = renderSeoHead('/product/mi26');
-  const { html } = applyOffer(`<html><head>${head}</head><body></body></html>`, { price: '295.00', currency: 'USD', availability: 'https://schema.org/PreOrder' });
+  const { html } = applyOffer(`<html><head>${head}</head><body></body></html>`, { price: '295.00', currency: 'USD', availability: 'https://schema.org/InStock' });
   const live = JSON.parse(/<script type="application\/ld\+json" data-anawin-product data-anawin-live-offer>([^<]*)<\/script>/.exec(html)[1]);
-  assert.deepEqual(live.offers, { ...productJsonLd('/product/mi26').offers, availability: 'https://schema.org/PreOrder' });
+  assert.deepEqual(live.offers, { ...productJsonLd('/product/mi26').offers, availability: 'https://schema.org/InStock' });
   assert.deepEqual(live.offers.shippingDetails, reference);
 
   // The browser keeps the live block while it describes the page (keepsLiveOffer).

@@ -32,38 +32,21 @@ test('shared preorder copy matches the cross-agent contract exactly', () => {
 
 const LAUNCH_ESTIMATE = 'December 4-10, 2026';
 
-test('production catalog launches every full-size model as a preorder with one approved estimate', () => {
-  assert.equal(fullSizeProducts.length, 4);
-  assert.equal(PREORDER_CHECKOUT.chargedInFullAtCheckout, true);
+test('all four released models show Available Now and Add to cart only with live stock', () => {
   for (const product of fullSizeProducts) {
-    assert.equal(product.comingSoon, false, product.name);
-    assert.deepEqual(product.preorder, { enabled: true, shipEstimate: LAUNCH_ESTIMATE }, product.name);
-    assert.equal(preorderConfigured(product), true);
-    assert.deepEqual(preorderState({ ...product, available: true, shopifyPreorderShipEstimate: LAUNCH_ESTIMATE }), { status: 'active', estimate: LAUNCH_ESTIMATE });
-    // Shopify must still confirm the same estimate.
-    assert.equal(preorderState({ ...product, available: true, shopifyPreorderShipEstimate: null }).status, 'blocked');
-  }
-  for (const product of localProducts) assert.equal(preorderState(product).status, 'inactive', product.name);
-});
-
-test('production full-size pages sell as preorders only once Shopify confirms them', () => {
-  const confirmed = renderer(fullSizeProducts.map(product => ({ ...product, available: true, variants, shopifyPreorderShipEstimate: LAUNCH_ESTIMATE })));
-  for (const product of fullSizeProducts) {
-    const html = confirmed.route(productPath(product));
-    assert.match(html, /<p class="price">\$295<\/p><p class="preorder-status"><span class="preorder-badge">Preorder<\/span><\/p>/, product.name);
-    assert.match(html, /Estimated to ship: December 4-10, 2026/);
-    assert.match(html, new RegExp(`class="add-button" data-add="${product.id}"[^>]*>Preorder</button>`));
-  }
-  assert.equal((confirmed.route('/shop').match(/>Preorder</g) || []).length, 4);
-  for (const views of [renderer([]), renderer(fullSizeProducts.map(product => ({ ...product, available: true, variants })))]) {
-    for (const product of fullSizeProducts) {
-      const html = views.route(productPath(product));
-      assert.match(html, /class="add-button" disabled[^>]*>Unavailable<\/button>/, product.name);
-      assert.doesNotMatch(html, /data-add=|Estimated to ship/);
+    assert.equal(preorderConfigured(product), false);
+    const live = { ...product, available: true, variants, shopifyPreorderShipEstimate: LAUNCH_ESTIMATE };
+    assert.equal(preorderState(live).status, 'inactive');
+    const available = pdp(live);
+    assert.match(available, />Available Now</);
+    assert.match(available, new RegExp(`data-add="${product.id}"[^>]*>Add to cart</button>`));
+    assert.doesNotMatch(available, /Preorder|Estimated to ship:|Get notified/);
+    for (const [unavailable, extra] of [[product, {}], [live, { commerceLoading: true }], [live, { commerceError: 'Offline' }]]) {
+      assert.doesNotMatch(pdp(unavailable, extra), /Available Now|data-add=|Estimated to ship:/);
     }
   }
-  assert.match(renderer([], { commerceLoading: true }).route('/product/mi26'), /class="add-button" disabled aria-busy="true"[^>]*>Preorder<\/button>/);
-  for (const path of ['/', '/product/br16']) assert.doesNotMatch(confirmed.route(path), /Estimated to ship/i, path);
+  const inStock = renderer(fullSizeProducts.map(product => ({ ...product, available: true, variants })));
+  for (const path of ['/', '/shop']) assert.equal((inStock.route(path).match(/>Available Now</g) || []).length, 4);
 });
 
 test('preorder is active only with every condition met, and fails closed otherwise', () => {
@@ -80,8 +63,7 @@ test('preorder is active only with every condition met, and fails closed otherwi
     [{ available: undefined }, 'unavailable'],
     [{ shopifyPreorderShipEstimate: 'mid-December 2026' }, 'estimate-mismatch'],
     [{ shopifyPreorderShipEstimate: 'First week of December 2026' }, 'estimate-mismatch'],
-    [{ preorder: { enabled: false, shipEstimate: ESTIMATE }, shopifyPreorderShipEstimate: ESTIMATE }, 'not-enabled'],
-    [{ preorder: undefined, shopifyPreorderShipEstimate: ESTIMATE }, 'not-enabled']
+    [{ preorder: { enabled: false, shipEstimate: ESTIMATE }, shopifyPreorderShipEstimate: ESTIMATE }, 'not-enabled']
   ]) assert.deepEqual(preorderState(preorderMint(overrides)), { status: 'blocked', reason }, JSON.stringify(overrides));
   // Unconfirmed full payment at checkout blocks every otherwise-valid preorder and its catalog offer.
   PREORDER_CHECKOUT.chargedInFullAtCheckout = false;
@@ -124,7 +106,7 @@ test('blocked preorders render a calm unavailable state without Preorder or an e
     assert.match(html, /<p class="coming-soon-price">Currently unavailable<\/p>/);
     assert.match(html, /<p id="full-size-preorder-status" class="purchase-status">MI26 isn’t available to order right now\. Sign up below to hear when it is\.<\/p>\s*<button type="button" class="add-button" disabled aria-describedby="full-size-preorder-status full-size-setup-summary">Unavailable<\/button>/);
     assert.match(html, /<input type="checkbox" data-full-size-break-in disabled/);
-    assert.match(html, /Get notified at launch/);
+    assert.match(html, /Get notified when available/);
     assert.doesNotMatch(html, /data-add=|Preorder|Estimated to ship|preorder-ship-estimate/);
   }
   const errored = pdp(preorderMint(), { commerceError: 'Shopify is unavailable.' });
@@ -149,14 +131,14 @@ test('cards and related links say Preorder only for a Shopify-confirmed preorder
   const views = renderer([preorderMint()]);
   const shop = views.route('/shop');
   assert.match(shop, /data-product="full-mint"[\s\S]*?class="coming-soon-label">Preorder</);
-  assert.equal((shop.match(/class="coming-soon-label">Coming soon</g) || []).length, 3);
+  assert.equal((shop.match(/class="coming-soon-label">Currently unavailable</g) || []).length, 3);
   assert.match(shop, /<p class="collection-cue">4 full-size gloves<\/p>/);
   assert.match(views.route('/product/ob16'), /<strong>MI26<\/strong>[^]*?<small class="other-glove-status">Preorder<\/small>/);
   const blocked = renderer([preorderMint({ available: false })]).route('/shop');
   assert.doesNotMatch(blocked, /Preorder/);
-  // While Shopify loads, the launched catalog's cards already read Preorder (they are links, not purchase controls).
+  // Released catalog cards wait for Shopify inventory.
   const loading = renderer([], { commerceLoading: true }).route('/shop');
-  assert.equal((loading.match(/class="coming-soon-label">Preorder</g) || []).length, 4);
+  assert.equal((loading.match(/class="coming-soon-label">Checking availability…</g) || []).length, 4);
   assert.match(loading, /<p class="collection-cue">4 full-size gloves<\/p>/);
 });
 
@@ -237,7 +219,7 @@ test('shipping policy and FAQ show full preorder copy only while a Shopify-confi
   assert.match(faq, /four Japanese Kip leather gloves:<\/p>/, 'no "all coming soon" claim once one is a preorder');
   assert.doesNotMatch(`${shipping}${faq}`, /WRECKER100|PREORDER30|December 2026/);
   // Configured but not confirmed: placed-order guidance only, never purchase wording, payment or estimates.
-  for (const inactive of [renderer([]), renderer([preorderMint({ comingSoon: true })]), renderer([preorderMint({ available: false })]),
+  for (const inactive of [renderer([preorderMint({ available: false })]),
     renderer([preorderMint({ shopifyPreorderShipEstimate: null })]), renderer([preorderMint()], { commerceError: 'Shopify unavailable' })]) {
     const pages = inactive.route('/shipping') + inactive.route('/faq');
     assert.match(pages, /If you ordered a preorder glove and need its estimated ship window, email support@anawinofficial\.com with your order number\./);
@@ -251,11 +233,11 @@ test('shipping policy and FAQ show full preorder copy only while a Shopify-confi
 });
 
 // Same renderer state as scripts/prerender.mjs, so the check does not depend on a stale dist/ build.
-test('prerendered shipping and FAQ pages carry only placed-order preorder guidance with the shipped catalog', () => {
+test('prerendered shipping and FAQ pages omit preorder guidance with the shipped catalog', () => {
   const prerender = createStorefrontRenderer({ products: localProducts, breakInService, commerceLoading: true });
   for (const page of ['/shipping', '/faq']) {
     const html = prerender.route(page);
-    assert.match(html, /If you ordered a preorder glove and need its estimated ship window, email support@anawinofficial\.com with your order number\./, page);
+    assert.doesNotMatch(html, /<h2>Preorders<\/h2>/, page);
     assert.doesNotMatch(html, /Preorders are paid in full|How do I pay for a preorder|cart-preorder-disclosure|Estimated to ship:/, page);
   }
 });

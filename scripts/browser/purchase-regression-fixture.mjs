@@ -7,11 +7,9 @@
 // either a Shopify-style userError (for states real Shopify reports that way) or a thrown error that
 // the server records as unmatched. Child (Break-In service) quantities never follow their parent:
 // the storefront must keep them in step itself.
-import { fullSizeProducts } from '../../src/catalog.js';
 import { FULL_SIZE_SERVICE_PRODUCT, FULL_SIZE_SERVICE_VARIANT } from '../../test-support/commerce-profiles.js';
 
 export const FULL_SIZE_SERVICE_HANDLE = 'full-size-glove-break-in-service';
-const launchMetafields = Object.fromEntries(fullSizeProducts.map(product => [product.name.toLowerCase(), product.preorder.shipEstimate]));
 const HANDED = ['mi26', 'bl50', 'or17'];
 const PRICES = { mi26: '295.00', bl50: '295.00', or17: '295.00', cm24: '295.00', br16: '155.00', ob16: '155.00', cl16: '155.00',
   'break-in': '20.00', [FULL_SIZE_SERVICE_HANDLE]: '75.00' };
@@ -33,7 +31,7 @@ export class UnmodelledRequest extends Error {}
 
 const productIdFor = handle => handle === FULL_SIZE_SERVICE_HANDLE ? FULL_SIZE_SERVICE_PRODUCT : `gid://product/${handle}`;
 
-export function createStorefrontMock({ checkoutHost, acceptedCodes = ['SYNTH10', 'SYNTH5'], metafields = launchMetafields,
+export function createStorefrontMock({ checkoutHost, acceptedCodes = ['SYNTH10', 'SYNTH5'], metafields = {},
   fullSizeServiceAvailable = true, rekeyOnAdd = false, rekeyOnQuantityUpdate = false, rekeyOnAttributeUpdate = false, codeCase = 'as-sent' } = {}) {
   const carts = new Map();
   // Every cartCreate, in commit order, with the lines it was created with.

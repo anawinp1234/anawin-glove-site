@@ -189,7 +189,7 @@ export function productHandleMap(env = {}) {
   };
 }
 
-// Full-size gloves sell as preorders once their VITE_SHOPIFY_*_HANDLE is set and Shopify confirms them.
+// Full-size gloves use live Shopify availability when their VITE_SHOPIFY_*_HANDLE is set.
 // Colorway names and swatches reflect the approved launch colors.
 const fullSizeAngles = Object.freeze([
   ['back', 'back view'],
@@ -236,11 +236,9 @@ const fullSizeSpecs = (size, position, web, details, throwHands) => [
   ...details, ['Throw hand', throwHands.map(hand => throwHandLabels[hand]).join(' or ')]
 ];
 
-// Preorder ship estimate approved by the owner; it must equal custom.preorder_ship_estimate in Shopify.
 export const fullSizeProducts = Object.freeze([
   {
     id: 'full-mint', color: 'mint', name: 'MI26', line: 'full-size', comingSoon: false,
-    preorder: { enabled: true, shipEstimate: 'December 4-10, 2026' },
     title: 'Mint 12″ Japanese Kip Pitcher’s Glove', descriptor: '12″ Japanese Kip Pitcher’s Glove',
     price: 295, currencyCode: 'USD', throwHands: bothThrowHands,
     pitch: 'A 12-inch Japanese Kip pitcher’s glove with a closed web and an external index finger hood. The solid panel helps keep your grip out of view on the mound, and the carved design on the outside gives this glove its signature look. If you wear your index finger outside the glove, you can tuck it under the hood.',
@@ -250,7 +248,6 @@ export const fullSizeProducts = Object.freeze([
   },
   {
     id: 'full-black', color: 'black', name: 'BL50', line: 'full-size', comingSoon: false,
-    preorder: { enabled: true, shipEstimate: 'December 4-10, 2026' },
     title: 'Black 12.75″ Japanese Kip Outfield Glove', descriptor: '12.75″ Japanese Kip Outfield Glove',
     price: 295, currencyCode: 'USD', throwHands: bothThrowHands,
     pitch: 'A 12.75-inch Japanese Kip glove built for the outfield. It’s the longest model in the ANAWIN Kip Series and pairs that extra length with an open H-web. A carved ANAWIN logo on the thumb adds detail to the all-black design.',
@@ -260,7 +257,6 @@ export const fullSizeProducts = Object.freeze([
   },
   {
     id: 'full-camel', color: 'camel', name: 'CM24', line: 'full-size', comingSoon: false,
-    preorder: { enabled: true, shipEstimate: 'December 4-10, 2026' },
     title: 'Camel 11.5″ Japanese Kip Infield Glove', descriptor: '11.5″ Japanese Kip Infield Glove',
     price: 295, currencyCode: 'USD', throwHands: rightHandOnly,
     pitch: 'An 11.5-inch Japanese Kip infield glove with a Diamond web. The CM24 is the more compact of the two infield models in the ANAWIN Kip Series. Inside, every finger stall is lined with sheepskin, and a moisture-wicking pad sits at the wrist.',
@@ -270,7 +266,6 @@ export const fullSizeProducts = Object.freeze([
   },
   {
     id: 'full-orange', color: 'orange', name: 'OR17', line: 'full-size', comingSoon: false,
-    preorder: { enabled: true, shipEstimate: 'December 4-10, 2026' },
     title: 'Orange 11.75″ Japanese Kip Infield Glove', descriptor: '11.75″ Japanese Kip Infield Glove',
     price: 295, currencyCode: 'USD', throwHands: bothThrowHands,
     pitch: 'An 11.75-inch Japanese Kip infield glove with a Modified T-web. The OR17 is the longer of the two infield models in the ANAWIN Kip Series, a quarter inch longer than the CM24. The thumb features a carved ANAWIN logo.',
@@ -317,6 +312,7 @@ export function preorderConfigured(product) {
 // available for sale. 'blocked' must never be sold. 'inactive' means not a preorder (Coming Soon or a normal sale).
 export function preorderState(product) {
   if (product?.line !== 'full-size' || product.comingSoon !== false) return { status: 'inactive', reason: 'coming-soon' };
+  if (!product.preorder) return { status: 'inactive', reason: 'not-enabled' };
   const shopifyEstimate = shipEstimateText(product.shopifyPreorderShipEstimate);
   if (product.preorder?.enabled !== true) {
     return shopifyEstimate ? { status: 'blocked', reason: 'not-enabled' } : { status: 'inactive', reason: 'not-enabled' };

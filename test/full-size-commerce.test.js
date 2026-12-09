@@ -10,10 +10,10 @@ async function fixture(config) { const f = shopifyFixture({ fullSize: true, ...c
 const add = (f, selected = options, hand = 'right') => f.commerce.addProduct('full-mint', true, selected, `gid://variant/mi26-${hand}`);
 const parent = cart => cart.lines.find(line => line.productId === 'full-mint' && !line.isBreakIn);
 
-test('each approved full-size display price is explicit and every model is on preorder', () => {
+test('each approved full-size display price is explicit and every model is released', () => {
   for (const [model, price] of [['MI26', 295], ['BL50', 295], ['OR17', 295], ['CM24', 295]]) {
     const product = fullSizeProducts.find(p => p.name === model);
-    assert.equal(product.price, price); assert.equal(product.comingSoon, false); assert.equal(product.preorder.enabled, true);
+    assert.equal(product.price, price); assert.equal(product.comingSoon, false); assert.equal(product.preorder, undefined);
   }
 });
 test('full-size options require deliberate choices and Other placement; text is trimmed and limited', () => {
