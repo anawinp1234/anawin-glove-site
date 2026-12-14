@@ -870,7 +870,7 @@ test('all three available gloves remain purchasable with the normal $20 Break-In
   const fixture = shopifyFixture();
   const products = await fixture.commerce.listProducts();
   assert.deepEqual(products.map(product => [product.name, product.price, product.available]), [
-    ['CL16', 155, true], ['OB16', 155, true], ['BR16', 155, true]
+    ['CL16-TR', 155, true], ['OB16-TR', 155, true], ['BR16-TR', 155, true]
   ]);
   assert.equal((await fixture.commerce.getBreakInService()).price, 20);
   await fixture.commerce.addProduct('black', true);
@@ -1875,7 +1875,7 @@ test('stock limit: a definitive Shopify rejection keeps the verified cart usable
   cart = await fixture.commerce.setLineQuantity(gloveLine(cart, 'brown').remoteLineId, 3);
   for (let attempt = 0; attempt < 2; attempt++) {
     await assert.rejects(fixture.commerce.setLineQuantity(gloveLine(cart, 'brown').remoteLineId, 4),
-      error => error.code === 'stock-limit' && error.message === 'No more CL16 available right now. Your cart still has 3.');
+      error => error.code === 'stock-limit' && error.message === 'No more CL16-TR available right now. Your cart still has 3.');
     const safety = stockSafety(fixture);
     assert.notEqual(safety.unsafeId, safety.id, 'no unresolved mutation is recorded');
     assert.notEqual(safety.pendingCartId, safety.id);

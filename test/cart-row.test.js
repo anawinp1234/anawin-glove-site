@@ -87,9 +87,9 @@ test('cart row shows escaped Shopify service preferences only while service is p
 });
 
 for (const [model, original, optimized] of [
-  ['BR16', '/images/black1.PNG', '/images/optimized/black1-480.webp'],
-  ['OB16', '/images/blue1.PNG', '/images/optimized/blue1-480.webp'],
-  ['CL16', '/images/brown1.PNG', '/images/optimized/brown1-480.webp']
+  ['BR16-TR', '/images/black1.PNG', '/images/optimized/black1-480.webp'],
+  ['OB16-TR', '/images/blue1.PNG', '/images/optimized/blue1-480.webp'],
+  ['CL16-TR', '/images/brown1.PNG', '/images/optimized/brown1-480.webp']
 ]) {
   for (const serviced of [false, true]) {
     test(`${model} ${serviced ? 'serviced' : 'unserviced'} cart entry uses its matching thumbnail and original fallback`, async () => {

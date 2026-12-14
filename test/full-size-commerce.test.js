@@ -11,7 +11,7 @@ const add = (f, selected = options, hand = 'right') => f.commerce.addProduct('fu
 const parent = cart => cart.lines.find(line => line.productId === 'full-mint' && !line.isBreakIn);
 
 test('each approved full-size display price is explicit and every model is released', () => {
-  for (const [model, price] of [['MI26', 295], ['BL50', 295], ['OR17', 295], ['CM24', 295]]) {
+  for (const [model, price] of [['MI26-JP', 295], ['BL50-JP', 295], ['OR17-JP', 295], ['CM24-JP', 295]]) {
     const product = fullSizeProducts.find(p => p.name === model);
     assert.equal(product.price, price); assert.equal(product.comingSoon, false); assert.equal(product.preorder, undefined);
   }
@@ -40,7 +40,7 @@ test('every full-size hand variant totals $295 alone and $370 with its linked $7
       for (const withService of [false, true]) {
         const f = await fixture();
         const products = await f.commerce.listProducts();
-        const product = products.find(item => item.name.toLowerCase() === code);
+        const product = products.find(item => item.modelCode.toLowerCase() === code);
         const cart = await f.commerce.addProduct(product.id, withService, options, `gid://variant/${code}-${hand}`);
         assert.equal(cart.subtotal, withService ? 370 : 295);
         assert.equal(cart.incomplete, false);

@@ -98,7 +98,7 @@ try {
     await until(`document.querySelector('[data-checkout]') && !document.querySelector('[data-checkout]').disabled`);
     assert.equal(await evaluate(`document.querySelectorAll('.cart-item').length`),1);
     const cartAx = await call('Accessibility.getFullAXTree');
-    assert.ok(cartAx.nodes.some(node => node.role?.value === 'group' && node.name?.value === 'MI26 break-in instructions'));
+    assert.ok(cartAx.nodes.some(node => node.role?.value === 'group' && node.name?.value === 'MI26-JP break-in instructions'));
     for (const text of ['Glove Model: MI26', 'Throwing Hand: Left']) {
       assert.ok((await evaluate(`document.querySelector('.cart-service-preferences').textContent`)).includes(text));
     }

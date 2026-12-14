@@ -13,7 +13,7 @@ test('full-size gloves are kept out of the local trainer catalog', () => {
   for (const product of fullSizeProducts) {
     assert.equal(product.comingSoon, false);
     assert.ok(!localProducts.some(local => local.id === product.id));
-    assert.equal(productPath(product), `/product/${product.name.toLowerCase()}`);
+    assert.equal(productPath(product), `/product/${product.modelCode.toLowerCase()}`);
   }
 });
 

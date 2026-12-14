@@ -2,7 +2,7 @@ import { BREAK_IN_LEVELS, FULL_SIZE_SHAPING_FIELDS, GLOVE_WEARING_STYLES, PREORD
 import { announcement as defaultAnnouncement } from './announcement.js';
 import { communityItems } from './community.js';
 import { customerReviews, productReviewSummary } from './reviews.js';
-import { shopifyProductId } from './judgeme.js';
+import { productReviewKey, shopifyProductId } from './judgeme.js';
 import { validProductReviewLink } from './review-links.js';
 import { warrantyParagraphs, careIntro, careSections, breakInIntro, breakInSections, preorderShippingSection, preorderFaqItems, preorderPlacedOrderFaqItems, preorderProcessingNote } from './policy-content.js';
 import { normalizePath, productPath, routeMetadata } from './seo.js';
@@ -105,7 +105,7 @@ function productImage(src, alt, sizes, loading, card = false, gallery = null) {
   };
   const widths = [480, ...(card ? [768] : []), 960, fullWidth];
   const srcset = widths.map(width => `${optimized(width)} ${width}w`).join(', ');
-  // Phase 4 part 2: BR16's P3 lead photo is also offered as 4:4:4 AVIF with the same ICC profile.
+  // Phase 4 part 2: BR16-TR's P3 lead photo is also offered as 4:4:4 AVIF with the same ICC profile.
   // It is numerically at least as similar to the source as the approved q95 WebP (which stays as the
   // fallback), but has not been approved on a colour-managed device. A failed decode falls back to WebP.
   const avifSrcset = p3Gallery ? widths.map(width => `${optimized(width, 'avif')} ${width}w`).join(', ') : '';
@@ -136,7 +136,7 @@ function wordmark(sizes, loading = 'eager') {
 }
 export function createStorefrontRenderer({ products, breakInService, fullSizeService = fullSizeBreakInService, commerceLoading = false, commerceError = '', commerceRetry = false, cartCount = () => 0, announcement = defaultAnnouncement, reviews = customerReviews, reviewData = null }) {
 const galleryLoading = i => ({ index: i });
-const reviewSummary = product => reviewData?.[product.name.toLowerCase()] || productReviewSummary(reviews, product.name.toLowerCase());
+const reviewSummary = product => reviewData?.[productReviewKey(product)] || productReviewSummary(reviews, productReviewKey(product));
 function headerInfoMenus() {
   return `<details class="header-info"><summary>Help</summary><div class="header-info-links"><a href="/faq" data-link>FAQ</a><a href="/shipping" data-link>Shipping</a><a href="/returns" data-link>Returns &amp; Refunds</a><a href="/warranty" data-link>Warranty</a></div></details>
     <details class="header-info"><summary>Care</summary><div class="header-info-links"><a href="/care" data-link>Glove Care</a><a href="/break-in" data-link>Break-In Guide</a></div></details>`;
@@ -177,7 +177,7 @@ function productCard(product, index, eagerFirst) {
   const availability = product.available ? '' : '<span class="sold-out">Sold out</span>';
   return `<article class="product-card reveal" data-product="${escapeHtml(product.id)}" style="--delay:${index * 80}ms;--card-accent:${escapeHtml(product.accentColor || '#111111')}">
     <a href="${productPath(product)}" data-link class="product-image" aria-label="View ${escapeHtml(product.name)}: ${escapeHtml(product.tone)} glove">${productImage(product.images[0], `${product.tone} ANAWIN glove`, cardImageSizes, eagerFirst && index === 0 ? 'eager' : 'lazy', true)}<span class="view-product">View ${arrow()}</span></a>
-    <div class="product-meta"><div><h3><a href="${productPath(product)}" data-link>${escapeHtml(product.name)}</a></h3><p>${escapeHtml(product.tone)}</p><div data-review-slot="${escapeHtml(product.name.toLowerCase())}"${reviewSummary(product).status === 'loading' ? ' class="review-slot-loading"' : ''}>${productCardRatingMarkup(product)}</div>${availability}</div><strong>${money(product.price, product.currencyCode)}</strong></div>
+    <div class="product-meta"><div><h3><a href="${productPath(product)}" data-link>${escapeHtml(product.name)}</a></h3><p>${escapeHtml(product.descriptor)}</p><p>${escapeHtml(product.tone)}</p><div data-review-slot="${escapeHtml(productReviewKey(product))}"${reviewSummary(product).status === 'loading' ? ' class="review-slot-loading"' : ''}>${productCardRatingMarkup(product)}</div>${availability}</div><strong>${money(product.price, product.currencyCode)}</strong></div>
   </article>`;
 }
 
@@ -237,7 +237,7 @@ function reviewEntry(review, product) {
 
 function productReviewsSection(product) {
   const summary = reviewSummary(product);
-  const start = `<section class="pdp-reviews" data-review-product="${escapeHtml(product.name.toLowerCase())}" aria-labelledby="customer-reviews-heading"><p class="eyebrow">ANAWIN / ${escapeHtml(product.name)}</p><h2 id="customer-reviews-heading">CUSTOMER REVIEWS</h2>`;
+  const start = `<section class="pdp-reviews" data-review-product="${escapeHtml(productReviewKey(product))}" aria-labelledby="customer-reviews-heading"><p class="eyebrow">ANAWIN / ${escapeHtml(product.name)}</p><h2 id="customer-reviews-heading">CUSTOMER REVIEWS</h2>`;
   const writeUrl = validProductReviewLink(summary.writeReviewUrl, shopifyProductId(product.shopifyProductGid));
   const action = writeUrl ? `<a class="review-write-link" href="${escapeHtml(writeUrl)}" target="_blank" rel="noopener noreferrer">WRITE A REVIEW</a>` : '';
   if (summary.status === 'loading') return `${start}<div class="pdp-reviews-empty"><p>Loading customer reviews…</p>${action}</div></section>`;
@@ -348,7 +348,7 @@ function fullSizePurchase(product, purchasable, { view, estimate }) {
 }
 
 function fullSizePage(product) {
-  // A model sold in one throw hand (CM24) starts with that hand chosen.
+  // A model sold in one throw hand (CM24-JP) starts with that hand chosen.
   const onlyHand = product.throwHands.length === 1 ? throwHandLabels[product.throwHands[0]] : '';
   const preorder = fullSizePreorderView(product);
   const purchasable = preorder.view ? preorder.view === 'open' : product.comingSoon === false && product.available && !commerceLoading && !commerceError;
@@ -419,7 +419,7 @@ function productPage(product) {
 }
 
 function gloveLinkCard(product) {
-  const role = product.line === 'full-size' ? product.specs.find(([label]) => label === 'Position')[1] : 'Trainer';
+  const role = product.line === 'full-size' ? product.specs.find(([label]) => label === 'Position')[1] : product.descriptor;
   return `<a class="other-glove-card" href="${productPath(product)}" data-link data-product="${escapeHtml(product.id)}">${gloveThumbnail(product, '', '(max-width: 760px) 92px, 120px', 'lazy')}<span class="other-glove-meta"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(`${role} · ${product.tone}`)}</small>${product.line === 'full-size' ? `<small class="other-glove-status">${fullSizeCardStatus(product)}</small>` : ''}</span>${arrow()}</a>`;
 }
 
@@ -451,13 +451,13 @@ function about() {
 const supportEmail = '<a href="mailto:support@anawinofficial.com">support@anawinofficial.com</a>';
 const faqGroups = () => [
   ['Sizing & fit', [
-    ['What size are the trainer gloves?', `<p>The BR16, OB16, and CL16 are all 10.25-inch defensive training gloves. They come in one size.</p>`],
+    ['What size are the trainer gloves?', `<p>The BR16-TR, OB16-TR, and CL16-TR are all 10.25-inch defensive training gloves. They come in one size.</p>`],
     ['What sizes are the full-size gloves?', `<p>The Kip Series includes four Japanese Kip leather gloves${fullSizeProducts.every(product => product.comingSoon) ? ', all coming soon' : ''}:</p><ul>${fullSizeProducts.map(product => `<li><a href="${productPath(product)}" data-link>${escapeHtml(product.name)}</a>: ${escapeHtml(product.specs.find(([label]) => label === 'Size')[1])}, ${escapeHtml(product.specs.find(([label]) => label === 'Position')[1].toLowerCase())}</li>`).join('')}</ul>`],
     ['What is wrist fit?', `<p>Every glove ships with a regular wrist strap, about a 7–7.5 inch opening. If you have smaller or narrower hands, you can choose Tightened when you order, and our team will tighten the strap to about a 6.5–7 inch opening. Wrist fit is free.</p>`]
   ]],
   ['Throwing hand', [
     ['Which throwing hand should I choose?', `<p>Choose the hand you throw with. The glove is worn on your other hand. A right-hand throw glove is worn on the left hand, and a left-hand throw glove is worn on the right hand.</p>`],
-    ['Do you make left-hand throw gloves?', `<p>The BR16, OB16, and CL16 trainers are right-hand throw only. In the Kip Series, the MI26, BL50, and OR17 come in right-hand and left-hand throw. The CM24 is right-hand throw only.</p>`]
+    ['Do you make left-hand throw gloves?', `<p>The BR16-TR, OB16-TR, and CL16-TR trainers are right-hand throw only. In the Kip Series, the MI26-JP, BL50-JP, and OR17-JP come in right-hand and left-hand throw. The CM24-JP is right-hand throw only.</p>`]
   ]],
   ['Trainer gloves', [
     ['What is a trainer glove for?', `<p>A trainer glove is smaller than a game glove, so you have to field the ball cleanly and get it out quickly. Our 10.25-inch trainers are made for defensive work: cleaner transfers, more precise fielding mechanics, and better control.</p>`],

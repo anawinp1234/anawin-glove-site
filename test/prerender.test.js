@@ -293,7 +293,7 @@ test('full-size product routes replace both legacy URL formats throughout built 
   }
   for (const product of fullSizeProducts) {
     assert.equal(existsSync(join(root, `dist/full-size/${product.color}.html`)), false);
-    assert.equal(existsSync(join(root, `dist/full-size/${product.name.toLowerCase()}.html`)), false);
+    assert.equal(existsSync(join(root, `dist/full-size/${product.modelCode.toLowerCase()}.html`)), false);
     const path = productPath(product);
     const html = htmlFor(path);
     assert.ok(html.includes(`<title>${product.name} ${product.title} | ANAWIN</title>`));

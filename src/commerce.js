@@ -187,7 +187,7 @@ export function validateShopifyConfig(env = {}, profiles = releasedCommerceProfi
   const domain = (typeof env.VITE_SHOPIFY_STORE_DOMAIN === 'string' ? env.VITE_SHOPIFY_STORE_DOMAIN : '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   const accessToken = env.VITE_SHOPIFY_STOREFRONT_TOKEN || '';
   const apiVersion = env.VITE_SHOPIFY_API_VERSION || '2026-07';
-  const handles = { ...productHandleMap(env), ...Object.fromEntries(fullSizeProducts.filter(product => env[`VITE_SHOPIFY_${product.name}_HANDLE`]).map(product => [product.id, env[`VITE_SHOPIFY_${product.name}_HANDLE`]])) };
+  const handles = { ...productHandleMap(env), ...Object.fromEntries(fullSizeProducts.filter(product => env[`VITE_SHOPIFY_${product.modelCode}_HANDLE`]).map(product => [product.id, env[`VITE_SHOPIFY_${product.modelCode}_HANDLE`]])) };
   const breakInHandle = env.VITE_SHOPIFY_BREAK_IN_HANDLE || '';
   const missingHandles = Object.entries(handles).filter(([, value]) => !value).map(([key]) => key);
 
@@ -876,7 +876,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
             // The catalog variant sets the hand; the right-only fallback applies only when the catalog itself has none.
             throwingHand = catalogHands[0] || (product.throwHands?.length === 1 && product.throwHands[0] === 'Right-Hand Throw' ? 'Right' : null);
             if (!['Right', 'Left'].includes(throwingHand)) reject('hand');
-            if (stated(entry, 'Throwing Hand').some(hand => hand !== throwingHand) || stated(entry, 'Glove Model').some(model => model !== product.name)) reject('hand attribute');
+            if (stated(entry, 'Throwing Hand').some(hand => hand !== throwingHand) || stated(entry, 'Glove Model').some(model => model !== product.modelCode)) reject('hand attribute');
           } else throwingHand = catalogHands[0] || null;
         }
         const [unitPrice, lineSubtotal, lineTotal] = entry.prices;
@@ -894,7 +894,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
         const owner = lines.find(line => line.remoteLineId === child.parentLineId);
         if (lines.filter(line => line.isBreakIn && line.parentLineId === owner.remoteLineId).length > 1) reject('duplicate service');
         if (owner.productId.startsWith('full-')) {
-          const model = catalog.products.find(item => item.id === owner.productId)?.name;
+          const model = catalog.products.find(item => item.id === owner.productId)?.modelCode;
           if (stated(child, 'Throwing Hand').some(hand => hand !== owner.throwingHand) || stated(child, 'Glove Model').some(name => name !== model)) reject('service hand');
         }
         if (!Number.isFinite(child.unitPrice.amount + owner.unitPrice.amount) || !Number.isFinite(child.lineTotal.amount + owner.lineTotal.amount)) reject('pair sum');
@@ -1876,7 +1876,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
     if (fullSize) {
       const product = products.find(item => item.id === parent.productId);
       if (!product || !['Right', 'Left'].includes(parent.throwingHand)) throw new Error('Shopify did not identify this glove’s throw hand.');
-      attributes.push({ key: 'Glove Model', value: product.name }, { key: 'Throwing Hand', value: parent.throwingHand });
+      attributes.push({ key: 'Glove Model', value: product.modelCode }, { key: 'Throwing Hand', value: parent.throwingHand });
     }
     return { merchandiseId: variant.id, quantity, attributes, parent: { lineId: parentLineId } };
   }
@@ -2458,7 +2458,7 @@ export function createShopifyCommerce(config, storage, fetchImpl = fetch, recove
         const hand = variant.selectedOptions?.find(option => option.name === 'Throwing Hand')?.value ||
           (product.throwHands.length === 1 && product.throwHands[0] === 'Right-Hand Throw' ? 'Right' : null);
         if (!hand) throw new Error('Shopify did not identify this variant’s throw hand.');
-        const fulfillment = [{ key: 'Glove Model', value: product.name }, { key: 'Throwing Hand', value: hand }];
+        const fulfillment = [{ key: 'Glove Model', value: product.modelCode }, { key: 'Throwing Hand', value: hand }];
         if (includeBreakIn) lines[1].attributes.push(...fulfillment);
       }
       // The selected hand is journaled with a first-cart create, from this selection alone.

@@ -11,7 +11,7 @@ const links = {
 };
 const products = localProducts.map(product => ({ ...product, shopifyProductGid: `gid://shopify/Product/${{
   BR16: '10332428697848', OB16: '10334704271608', CL16: '10334720360696'
-}[product.name]}` }));
+}[product.modelCode]}` }));
 
 test('Judge.me admin links map to the matching product page only', () => {
   const configured = productReviewLinks(products, links);
