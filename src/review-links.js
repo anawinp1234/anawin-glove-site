@@ -22,9 +22,9 @@ export function validProductReviewLink(value, productId = null) {
 
 export function productReviewLinks(products = [], configuredLinks = JUDGEME_PRODUCT_REVIEW_LINKS) {
   return Object.fromEntries(['br16', 'ob16', 'cl16'].map(model => {
-    const product = products.find(item => item.name.toLowerCase() === model);
+    const product = products.find(item => productReviewKey(item) === model);
     const productId = shopifyProductId(product?.shopifyProductGid);
     return [model, productId ? validProductReviewLink(configuredLinks[model], productId) : null];
   }));
 }
-import { shopifyProductId } from './judgeme.js';
+import { productReviewKey, shopifyProductId } from './judgeme.js';

@@ -957,7 +957,8 @@ function templateClaim(statement, code) {
   return /\s/.test(named) || DISCOUNT_NOUN.test(named) ? null : named;
 }
 const PENDING = /\b(applying|checking|working|loading|updating|processing|please wait)\b|…|\.\.\./i;
-const PRODUCT_MODELS = new Set([...localProducts, ...fullSizeProducts].map(product => product.name.toUpperCase()));
+// Both the display name (BR16-TR) and the model code (BR16) name a glove, never a discount code.
+const PRODUCT_MODELS = new Set([...localProducts, ...fullSizeProducts].flatMap(product => [product.name, product.modelCode]).map(name => name.toUpperCase()));
 const NOT_A_CODE = new Set(['THE', 'YOUR', 'THIS', 'THAT', 'AND', 'ARE', 'WAS', 'WERE', 'ISN', 'WASN', 'AREN', 'HAS', 'HASN', 'HAVE', 'BEEN', 'CAN', 'COULD', 'COULDN',
   'CANNOT', 'WILL', 'WON', 'DOES', 'DOESN', 'DID', 'DIDN', 'NOT', 'YOU', 'FIELD', 'ENTERED', 'VALID', 'INVALID', 'EXPIRED', 'REMOVED', 'UPDATED', 'APPLYING', 'SUCCESSFULLY',
   'ALREADY', 'NOW', 'SERVICE', 'ERROR', 'FAILED', 'UNAVAILABLE', 'REQUIRED', 'FOR', 'NEEDS', 'MUST',
@@ -2384,7 +2385,7 @@ define('harness self-test: gates reject false passes and accept correct outcomes
   // Each must pass as recorded and when the copy appears exactly at finishedAt; it must fail when the copy
   // appears 1 ms before finishedAt, at committedAt when that is earlier, or when finishedAt is missing.
   const REPLAY_TEXTS = [' |  |  | ', `${catchCopy} |  | We could not verify your cart. Check your cart before continuing.Check cartContinue with verified items in a new cartReview your items before checkout. A pending change may be missing. | `,
-    `${catchCopy} | BR16 quantity 1. | We could not verify your cart. Check your cart before continuing.Check cartContinue with verified items in a new cartReview your items before checkout. A pending change may be missing. | `];
+    `${catchCopy} | BR16-TR quantity 1. | We could not verify your cart. Check your cart before continuing.Check cartContinue with verified items in a new cartReview your items before checkout. A pending change may be missing. | `];
   const REPLAYS = [['1be33a54', 'unrelated', 1229, 1795622377914, 1232, 1795622377951, 1795622377951, 1795622377951, 133, 'gid://shopify/Cart/999999', [1795622377595, 1795622377965, 1795622378083]],
     ['1be33a54', 'blank', 1269, 1795622380393, 1272, 1795622380432, 1795622380432, 1795622380433, 141, '', [1795622380077, 1795622380451, 1795622380558]],
     ['1be33a54', 'omitted', 1309, 1795622382875, 1312, 1795622382912, 1795622382913, 1795622382913, 149, null, [1795622382560, 1795622382927, 1795622383036]],
@@ -3472,7 +3473,7 @@ defineRace('simultaneous first add from two tabs', async () => {
   const { carts, created } = await control('carts');
   const activeId = await storedCartId(a);
   const intents = [];
-  for (const [tab, name, id, merchandiseId] of [[a, 'BR16', 'black', 'gid://variant/br16'], [b, 'OB16', 'blue', 'gid://variant/ob16']]) {
+  for (const [tab, name, id, merchandiseId] of [[a, 'BR16-TR', 'black', 'gid://variant/br16'], [b, 'OB16-TR', 'blue', 'gid://variant/ob16']]) {
     const said = await tab.eval(`document.querySelector('[data-cart-announcer]')?.textContent || ''`);
     intents.push({ name, tab: tab.name, expected: { merchandiseId, quantity: 1, attributes: [{ key: '_anawin_service', value: 'none' }] },
       submitted: browserRequests.filter(item => item.scenario === scenario && item.tab === tab.name && item.at >= mark && ['CreateCart', 'AddLines'].includes(item.operation)).map(item => item.operation),
@@ -3519,7 +3520,9 @@ defineRace('simultaneous first add from two tabs', async () => {
   observe('carts created during the race', { created, activeId, intents: intents.map(({ name, submitted, claimed, refusal }) => ({ name, submitted, claimed, refusal })) });
   // Each tab must agree with the cart that is actually stored.
   const stored = await serverCart(await storedCartId(a));
-  const handles = (stored?.lines || []).filter(line => !line.parentId).map(line => line.handle.toUpperCase()).sort();
+  // Rows show each glove's display name (BR16-TR), which differs from its handle (br16).
+  const displayName = handle => [...localProducts, ...fullSizeProducts].find(product => product.modelCode.toLowerCase() === handle)?.name ?? handle.toUpperCase();
+  const handles = (stored?.lines || []).filter(line => !line.parentId).map(line => displayName(line.handle)).sort();
   for (const tab of [a, b]) {
     await tab.reload(); await tab.openCart();
     const rows = await tab.eval(`[...document.querySelectorAll('.cart-item h3')].map(h => h.textContent).sort()`);
@@ -3560,7 +3563,7 @@ define(applicationContract === 'baseline' ? 'baseline first-add recovery after a
   const recoveredId = await storedCartId(tab);
   const { carts } = await control('carts');
   const recovered = carts.find(cart => cart.id === recoveredId);
-  const intents = [['BR16', 'br16'], ['OB16', 'ob16']].map(([name, handle]) => ({ name, refusal: { refused: false },
+  const intents = [['BR16-TR', 'br16'], ['OB16-TR', 'ob16']].map(([name, handle]) => ({ name, refusal: { refused: false },
     expected: { merchandiseId: 'gid://variant/' + handle, quantity: 1, attributes: [{ key: '_anawin_service', value: 'none' }] } }));
   const recovery = { sourceId, cartId: recoveredId, created: carts.filter(cart => !before.some(old => old.id === cart.id)).map(cart => cart.id),
     before: configuration(source.lines), after: configuration(recovered?.lines || []) };
@@ -3601,11 +3604,11 @@ defineRace('overlapping +1 from two tabs', async () => {
   const committedLog = allMutations.filter(entry => entry.startedAt >= mark);
   const actions = [];
   for (const tab of [a, b]) actions.push({ tab: tab.name, writes: writes[tab.name] || [],
-    refusal: notOfferedOr(tab === b && secondTapNotOffered, await refusalOf(tab, 'BR16', 'increase', before[tab.name], '[data-qty-line][data-delta="1"], [data-refresh-cart]')) });
+    refusal: notOfferedOr(tab === b && secondTapNotOffered, await refusalOf(tab, 'BR16-TR', 'increase', before[tab.name], '[data-qty-line][data-delta="1"], [data-refresh-cart]')) });
   // Both +1 presses must be proven: A's reached its enabled stepper; B's did too, or found it disabled.
   check('harness', 'each +1 press was delivered to the enabled stepper (or recorded as not offered)', a.lastTap?.selector === '[data-qty-line][data-delta="1"]' && a.lastTap.delivered === true &&
     b.lastTap?.selector === '[data-qty-line][data-delta="1"]' && (b.lastTap.delivered === true || b.lastTap.disabled === true), { A: a.lastTap, B: b.lastTap });
-  emit(plusOneGate({ name: 'BR16', initial, cartId: await storedCartId(a), finalLines, actions, committedLog }));
+  emit(plusOneGate({ name: 'BR16-TR', initial, cartId: await storedCartId(a), finalLines, actions, committedLog }));
   observe('each +1 action, its submitted writes and outcome', actions);
   const quantity = gloves(finalLines)[0]?.quantity;
   for (const [index, tab] of [a, b].entries()) {
@@ -3776,7 +3779,7 @@ define('keyboard drawer navigation, announcements, semantics and busy controls',
   check('baseline', 'focus returns to + after the cart re-renders', await tab.eval(`document.activeElement.matches('[data-qty-line][data-delta="1"]')`),
     await tab.eval(`document.activeElement.outerHTML.slice(0, 80)`));
   check('baseline', 'quantity change is announced', await tab.until(`(document.querySelector('[data-cart-announcer]')?.textContent || '').includes('quantity 2')`).then(() => true, () => false));
-  check('baseline', 'quantity buttons carry descriptive labels', await tab.eval(`[...document.querySelectorAll('[data-qty-line]')].every(b => /^(Increase|Decrease) BR16 /.test(b.getAttribute('aria-label')))`));
+  check('baseline', 'quantity buttons carry descriptive labels', await tab.eval(`[...document.querySelectorAll('[data-qty-line]')].every(b => /^(Increase|Decrease) BR16-TR /.test(b.getAttribute('aria-label')))`));
   check('baseline', 'discount toggle exposes aria-expanded and aria-controls', await tab.eval(`(() => { const t = document.querySelector('[data-discount-toggle]'); return t.getAttribute('aria-controls') === 'cart-discount-panel' && ['true','false'].includes(t.getAttribute('aria-expanded')); })()`));
   // Busy state: every mutating control is disabled and the checkout status is polite.
   await busyApplyFlow(tab);

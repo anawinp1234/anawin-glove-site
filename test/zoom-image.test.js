@@ -15,7 +15,7 @@ function imageFixture(outcomes = []) {
   return { image, requests };
 }
 
-for (const [model, color] of [['BR16', 'black'], ['OB16', 'blue'], ['CL16', 'brown']]) {
+for (const [model, color] of [['BR16-TR', 'black'], ['OB16-TR', 'blue'], ['CL16-TR', 'brown']]) {
   for (let view = 1; view <= 4; view++) {
     const original = `/images/${color}${view}.PNG`;
     const optimized = `/images/optimized/${color}${view}-${color === 'black' && view === 1 ? 'zoom-1045' : '1254'}.webp`;

@@ -1,6 +1,8 @@
 const WIDGET_ORIGIN = 'https://cdn.judge.me';
 export const JUDGEME_SHOP_DOMAIN = 'ignvv0-zh.myshopify.com';
 
+export const productReviewKey = product => (product.modelCode ?? product.name).toLowerCase();
+
 export function shopifyProductId(gid) {
   const match = /^gid:\/\/shopify\/Product\/([1-9]\d*)$/.exec(gid || '');
   return match?.[1] || null;
@@ -120,13 +122,13 @@ export function createJudgeMeService({ publicToken, fetchImpl = fetch, timeoutMs
     const entries = products.map(product => ({ product, id: shopifyProductId(product.shopifyProductGid) })).filter(entry => entry.id);
     if (!entries.length) return { status: 'unavailable', products: {} };
     const badges = await Promise.all(entries.map(async ({ product, id }) => {
-      try { return [product.name.toLowerCase(), parseJudgeMeBadge(await request('preview_badge', id), id, parseHtml) || { status: 'unavailable' }]; }
-      catch { return [product.name.toLowerCase(), { status: 'unavailable' }]; }
+      try { return [productReviewKey(product), parseJudgeMeBadge(await request('preview_badge', id), id, parseHtml) || { status: 'unavailable' }]; }
+      catch { return [productReviewKey(product), { status: 'unavailable' }]; }
     }));
     const result = Object.fromEntries(badges);
     const active = entries.find(entry => entry.id === widgetProductId);
-    if (active && result[active.product.name.toLowerCase()].status === 'ready') {
-      const handle = active.product.name.toLowerCase();
+    if (active && result[productReviewKey(active.product)].status === 'ready') {
+      const handle = productReviewKey(active.product);
       const summary = result[handle];
       try {
         const widget = parseJudgeMeWidget(await request('product_review', active.id), active.id, summary.count, handle, parseHtml);

@@ -138,7 +138,7 @@ export function cartCustomizationIsComplete(lines = [], fullSizeService) {
         if ([...FULL_SIZE_ATTRIBUTE_KEYS, 'Glove Model', 'Throwing Hand'].some(key => (parent.attributes || []).some(attribute => attribute.key === key))) return false;
         if (!['Right', 'Left'].includes(parent.throwingHand) ||
           value(child, 'Throwing Hand') !== parent.throwingHand ||
-          value(child, 'Glove Model') !== fullSizeProducts.find(product => product.id === parent.productId)?.name) return false;
+          value(child, 'Glove Model') !== fullSizeProducts.find(product => product.id === parent.productId)?.modelCode) return false;
         try {
           const selected = normalizeFullSizeOptions(optionsFromAttributes(child.attributes, 'full-size'));
           const expected = serviceAttributes(selected);
@@ -149,7 +149,7 @@ export function cartCustomizationIsComplete(lines = [], fullSizeService) {
       }
       // Previously saved carts retain their original layout; reading them never
       // rewrites attributes or alters a previously purchased order.
-      if (value(parent, 'Glove Model') !== fullSizeProducts.find(product => product.id === parent.productId)?.name ||
+      if (value(parent, 'Glove Model') !== fullSizeProducts.find(product => product.id === parent.productId)?.modelCode ||
         !['Right', 'Left'].includes(value(parent, 'Throwing Hand')) ||
         parent.throwingHand && parent.throwingHand !== value(parent, 'Throwing Hand') ||
         value(child, 'Glove Model') !== value(parent, 'Glove Model') || value(child, 'Throwing Hand') !== value(parent, 'Throwing Hand')) return false;
@@ -176,9 +176,9 @@ export function purchasePrice(product, service, includeService) {
 }
 
 export const localProducts = Object.freeze([
-  { id: 'brown', name: 'CL16', descriptor: '10.25" Trainer · US Steerhide', pitch: 'Designed to make defensive reps more demanding without sacrificing the feel, control, and response of a traditional glove.', tone: 'Brown / Dark Brown / Red', swatches: ['#b97941', '#62452e', '#b24523'], accentColor: '#9a622d', accentBackground: '#f8f3eb', price: 155, currencyCode: 'USD', available: true, throwingHand: 'Right', wornOnHand: 'Left', images: [1, 2, 3, 4].map(n => `/images/brown${n}.PNG`) },
-  { id: 'blue', name: 'OB16', descriptor: '10.25" Trainer · US Steerhide', pitch: 'Designed to make defensive reps more demanding without sacrificing the feel, control, and response of a traditional glove.', tone: 'Baby Blue / Royal / Navy', swatches: ['#b7dce9', '#1956ac', '#202c40'], accentColor: '#2560ae', accentBackground: '#eef6fa', price: 155, currencyCode: 'USD', available: true, throwingHand: 'Right', wornOnHand: 'Left', images: [1, 2, 3, 4].map(n => `/images/blue${n}.PNG`) },
-  { id: 'black', name: 'BR16', descriptor: '10.25" Trainer · US Steerhide', pitch: 'Designed to make defensive reps more demanding without sacrificing the feel, control, and response of a traditional glove.', tone: 'Black / Red / Gray', swatches: ['#202326', '#d3423e', '#a7a9a8'], accentColor: '#d3423e', accentBackground: '#f8f1f0', price: 155, currencyCode: 'USD', available: true, throwingHand: 'Right', wornOnHand: 'Left', images: [1, 2, 3, 4].map(n => `/images/black${n}.PNG`) }
+  { id: 'brown', modelCode: 'CL16', name: 'CL16-TR', descriptor: '10.25-inch Defensive Trainer', pitch: 'Designed to make defensive reps more demanding without sacrificing the feel, control, and response of a traditional glove.', tone: 'Brown / Dark Brown / Red', swatches: ['#b97941', '#62452e', '#b24523'], accentColor: '#9a622d', accentBackground: '#f8f3eb', price: 155, currencyCode: 'USD', available: true, throwingHand: 'Right', wornOnHand: 'Left', images: [1, 2, 3, 4].map(n => `/images/brown${n}.PNG`) },
+  { id: 'blue', modelCode: 'OB16', name: 'OB16-TR', descriptor: '10.25-inch Defensive Trainer', pitch: 'Designed to make defensive reps more demanding without sacrificing the feel, control, and response of a traditional glove.', tone: 'Baby Blue / Royal / Navy', swatches: ['#b7dce9', '#1956ac', '#202c40'], accentColor: '#2560ae', accentBackground: '#eef6fa', price: 155, currencyCode: 'USD', available: true, throwingHand: 'Right', wornOnHand: 'Left', images: [1, 2, 3, 4].map(n => `/images/blue${n}.PNG`) },
+  { id: 'black', modelCode: 'BR16', name: 'BR16-TR', descriptor: '10.25-inch Defensive Trainer', pitch: 'Designed to make defensive reps more demanding without sacrificing the feel, control, and response of a traditional glove.', tone: 'Black / Red / Gray', swatches: ['#202326', '#d3423e', '#a7a9a8'], accentColor: '#d3423e', accentBackground: '#f8f1f0', price: 155, currencyCode: 'USD', available: true, throwingHand: 'Right', wornOnHand: 'Left', images: [1, 2, 3, 4].map(n => `/images/black${n}.PNG`) }
 ]);
 
 export function productHandleMap(env = {}) {
@@ -238,7 +238,7 @@ const fullSizeSpecs = (size, position, web, details, throwHands) => [
 
 export const fullSizeProducts = Object.freeze([
   {
-    id: 'full-mint', color: 'mint', name: 'MI26', line: 'full-size', comingSoon: false,
+    id: 'full-mint', color: 'mint', modelCode: 'MI26', name: 'MI26-JP', line: 'full-size', comingSoon: false,
     title: 'Mint 12″ Japanese Kip Pitcher’s Glove', descriptor: '12″ Japanese Kip Pitcher’s Glove',
     price: 295, currencyCode: 'USD', throwHands: bothThrowHands,
     pitch: 'A 12-inch Japanese Kip pitcher’s glove with a closed web and an external index finger hood. The solid panel helps keep your grip out of view on the mound, and the carved design on the outside gives this glove its signature look. If you wear your index finger outside the glove, you can tuck it under the hood.',
@@ -247,7 +247,7 @@ export const fullSizeProducts = Object.freeze([
     tone: 'Mint / Silver', swatches: ['#3fd6a6', '#a9adb0'], accentColor: '#16946d', accentBackground: '#eefaf5', images: fullSizePhotos('mint', 'Mint')
   },
   {
-    id: 'full-black', color: 'black', name: 'BL50', line: 'full-size', comingSoon: false,
+    id: 'full-black', color: 'black', modelCode: 'BL50', name: 'BL50-JP', line: 'full-size', comingSoon: false,
     title: 'Black 12.75″ Japanese Kip Outfield Glove', descriptor: '12.75″ Japanese Kip Outfield Glove',
     price: 295, currencyCode: 'USD', throwHands: bothThrowHands,
     pitch: 'A 12.75-inch Japanese Kip glove built for the outfield. It’s the longest model in the ANAWIN Kip Series and pairs that extra length with an open H-web. A carved ANAWIN logo on the thumb adds detail to the all-black design.',
@@ -256,19 +256,19 @@ export const fullSizeProducts = Object.freeze([
     tone: 'Black / White / Brown', swatches: ['#1b1c1e', '#ffffff', '#8a5a3a'], accentColor: '#7a4b2e', accentBackground: '#f5f2ef', images: fullSizePhotos('black', 'Black')
   },
   {
-    id: 'full-camel', color: 'camel', name: 'CM24', line: 'full-size', comingSoon: false,
+    id: 'full-camel', color: 'camel', modelCode: 'CM24', name: 'CM24-JP', line: 'full-size', comingSoon: false,
     title: 'Camel 11.5″ Japanese Kip Infield Glove', descriptor: '11.5″ Japanese Kip Infield Glove',
     price: 295, currencyCode: 'USD', throwHands: rightHandOnly,
-    pitch: 'An 11.5-inch Japanese Kip infield glove with a Diamond web. The CM24 is the more compact of the two infield models in the ANAWIN Kip Series. Inside, every finger stall is lined with sheepskin, and a moisture-wicking pad sits at the wrist.',
+    pitch: 'An 11.5-inch Japanese Kip infield glove with a Diamond web. The CM24-JP is the more compact of the two infield models in the ANAWIN Kip Series. Inside, every finger stall is lined with sheepskin, and a moisture-wicking pad sits at the wrist.',
     specs: fullSizeSpecs('11.5', 'Infield', 'Diamond web', [['Welting', 'Dual welting'], ['Finger stall lining', 'Sheepskin in all finger stalls'], ['Wrist', 'Moisture-wicking pad']], rightHandOnly),
     metaDescription: 'ANAWIN Camel is an 11.5-inch Japanese Kip infield glove with a Diamond web, sheepskin-lined finger stalls, and a moisture-wicking wrist pad.',
     tone: 'Camel / Red / Black', swatches: ['#e6d6b8', '#c8322b', '#1d1d1d'], accentColor: '#b0322b', accentBackground: '#faf6ef', images: fullSizePhotos('camel', 'Camel')
   },
   {
-    id: 'full-orange', color: 'orange', name: 'OR17', line: 'full-size', comingSoon: false,
+    id: 'full-orange', color: 'orange', modelCode: 'OR17', name: 'OR17-JP', line: 'full-size', comingSoon: false,
     title: 'Orange 11.75″ Japanese Kip Infield Glove', descriptor: '11.75″ Japanese Kip Infield Glove',
     price: 295, currencyCode: 'USD', throwHands: bothThrowHands,
-    pitch: 'An 11.75-inch Japanese Kip infield glove with a Modified T-web. The OR17 is the longer of the two infield models in the ANAWIN Kip Series, a quarter inch longer than the CM24. The thumb features a carved ANAWIN logo.',
+    pitch: 'An 11.75-inch Japanese Kip infield glove with a Modified T-web. The OR17-JP is the longer of the two infield models in the ANAWIN Kip Series, a quarter inch longer than the CM24-JP. The thumb features a carved ANAWIN logo.',
     specs: fullSizeSpecs('11.75', 'Infield', 'Modified T-web', [['Thumb detail', 'Carved ANAWIN logo'], ['Wrist lining', 'Fur']], bothThrowHands),
     metaDescription: 'ANAWIN Orange is an 11.75-inch Japanese Kip infield glove with a Modified T-web, a carved thumb logo, and a fur wrist lining. Choose right-hand or left-hand throw.',
     tone: 'Orange / Gold / Chestnut Brown', swatches: ['#e8732a', '#b9973f', '#70452f'], accentColor: '#c85a17', accentBackground: '#fdf3ec', images: fullSizePhotos('orange', 'Orange')
@@ -334,7 +334,7 @@ export function preorderOrderAttributeValue(lines, productById) {
     if (line.isBreakIn) continue;
     const product = productById(line.productId);
     const state = preorderState(product);
-    if (state.status === 'active') entries.set(product.name, state.estimate);
+    if (state.status === 'active') entries.set(product.modelCode ?? product.name, state.estimate);
   }
   return [...entries].sort(([a], [b]) => a.localeCompare(b)).map(([name, estimate]) => `${name}: ${estimate}`).join('; ');
 }

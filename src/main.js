@@ -18,7 +18,7 @@ import { updateSeo, productPath } from './seo.js';
 import { createNewsletterSignup } from './newsletter.js';
 import { bindNewsletterForm } from './newsletter-form.js';
 import { createNewsletterPopupController, installNewsletterDialog } from './newsletter-popup.js';
-import { createJudgeMeService, shopifyProductId } from './judgeme.js';
+import { productReviewKey, createJudgeMeService, shopifyProductId } from './judgeme.js';
 import { productReviewLinks } from './review-links.js';
 import { createStickyPurchase } from './sticky-purchase.js';
 import { cartFocusKey, findCartFocusTarget, isVisibleFocusTarget, restoreFocusWithVisibleFallback } from './cart-focus.js';
@@ -134,7 +134,7 @@ const judgeMePublicToken = import.meta.env.VITE_JUDGEME_PUBLIC_TOKEN || '';
 let judgeMeReviewLinks = productReviewLinks(products);
 const reviewService = createJudgeMeService({ publicToken: judgeMePublicToken });
 const reviewData = Object.fromEntries(localProducts.map(product => {
-  const handle = product.name.toLowerCase();
+  const handle = productReviewKey(product);
   return [handle, { status: judgeMePublicToken && commerce.mode === 'shopify' ? 'loading' : 'unavailable', writeReviewUrl: judgeMeReviewLinks[handle] }];
 }));
 
@@ -272,14 +272,14 @@ function render(scrollTop = window.scrollY) {
 function refreshReviewMarkup() {
   const views = createStorefrontRenderer({ products, breakInService, reviewData });
   for (const slot of document.querySelectorAll('[data-review-slot]')) {
-    const product = products.find(item => item.name.toLowerCase() === slot.dataset.reviewSlot);
+    const product = products.find(item => productReviewKey(item) === slot.dataset.reviewSlot);
     if (!product) continue;
     slot.innerHTML = views.productCardRatingMarkup(product);
     slot.classList.toggle('review-slot-loading', reviewData[slot.dataset.reviewSlot]?.status === 'loading');
   }
   const section = document.querySelector('[data-review-product]');
   if (section) {
-    const product = products.find(item => item.name.toLowerCase() === section.dataset.reviewProduct);
+    const product = products.find(item => productReviewKey(item) === section.dataset.reviewProduct);
     if (product) section.outerHTML = views.productReviewsSection(product);
   }
 }
@@ -290,7 +290,7 @@ function loadReviews() {
   if (!products.some(product => shopifyProductId(product.shopifyProductGid))) return;
   void reviewService.load(products, widgetId).then(result => {
     for (const product of products) {
-      const handle = product.name.toLowerCase();
+      const handle = productReviewKey(product);
       const next = result.products[handle] || { status: 'unavailable' };
       if (reviewData[handle]?.status === 'ready' && next.status === 'unavailable') continue;
       if (reviewData[handle]?.hasWidget && !next.hasWidget && next.status === 'ready') continue;
@@ -299,7 +299,7 @@ function loadReviews() {
     refreshReviewMarkup();
   }).catch(() => {
     for (const product of products) {
-      const handle = product.name.toLowerCase();
+      const handle = productReviewKey(product);
       reviewData[handle] = { status: 'unavailable', writeReviewUrl: judgeMeReviewLinks[handle] };
     }
     refreshReviewMarkup();
@@ -1040,7 +1040,7 @@ async function loadCommerce() {
     products = await commerce.listProducts();
     judgeMeReviewLinks = productReviewLinks(products);
     for (const product of products) {
-      const handle = product.name.toLowerCase();
+      const handle = productReviewKey(product);
       reviewData[handle] = { ...reviewData[handle], writeReviewUrl: judgeMeReviewLinks[handle] };
     }
     loadReviews();
@@ -1068,7 +1068,7 @@ async function loadCommerce() {
   }
   catch (error) {
     commerceError = commerceErrorMessage(error);
-    for (const product of products) reviewData[product.name.toLowerCase()] = { status: 'unavailable' };
+    for (const product of products) reviewData[productReviewKey(product)] = { status: 'unavailable' };
     commerceLoading = false;
     render();
     if (cartIsOpen) openCart();
