@@ -957,7 +957,8 @@ function templateClaim(statement, code) {
   return /\s/.test(named) || DISCOUNT_NOUN.test(named) ? null : named;
 }
 const PENDING = /\b(applying|checking|working|loading|updating|processing|please wait)\b|…|\.\.\./i;
-const PRODUCT_MODELS = new Set([...localProducts, ...fullSizeProducts].map(product => product.name.toUpperCase()));
+// Both the display name (BR16-TR) and the model code (BR16) name a glove, never a discount code.
+const PRODUCT_MODELS = new Set([...localProducts, ...fullSizeProducts].flatMap(product => [product.name, product.modelCode]).map(name => name.toUpperCase()));
 const NOT_A_CODE = new Set(['THE', 'YOUR', 'THIS', 'THAT', 'AND', 'ARE', 'WAS', 'WERE', 'ISN', 'WASN', 'AREN', 'HAS', 'HASN', 'HAVE', 'BEEN', 'CAN', 'COULD', 'COULDN',
   'CANNOT', 'WILL', 'WON', 'DOES', 'DOESN', 'DID', 'DIDN', 'NOT', 'YOU', 'FIELD', 'ENTERED', 'VALID', 'INVALID', 'EXPIRED', 'REMOVED', 'UPDATED', 'APPLYING', 'SUCCESSFULLY',
   'ALREADY', 'NOW', 'SERVICE', 'ERROR', 'FAILED', 'UNAVAILABLE', 'REQUIRED', 'FOR', 'NEEDS', 'MUST',
@@ -3519,7 +3520,9 @@ defineRace('simultaneous first add from two tabs', async () => {
   observe('carts created during the race', { created, activeId, intents: intents.map(({ name, submitted, claimed, refusal }) => ({ name, submitted, claimed, refusal })) });
   // Each tab must agree with the cart that is actually stored.
   const stored = await serverCart(await storedCartId(a));
-  const handles = (stored?.lines || []).filter(line => !line.parentId).map(line => line.handle.toUpperCase()).sort();
+  // Rows show each glove's display name (BR16-TR), which differs from its handle (br16).
+  const displayName = handle => [...localProducts, ...fullSizeProducts].find(product => product.modelCode.toLowerCase() === handle)?.name ?? handle.toUpperCase();
+  const handles = (stored?.lines || []).filter(line => !line.parentId).map(line => displayName(line.handle)).sort();
   for (const tab of [a, b]) {
     await tab.reload(); await tab.openCart();
     const rows = await tab.eval(`[...document.querySelectorAll('.cart-item h3')].map(h => h.textContent).sort()`);
