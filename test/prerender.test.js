@@ -45,7 +45,7 @@ test('prerendered shipping copy covers seven destinations while cart totals rema
     assert.match(html, /International rates are calculated at checkout\./);
     assert.match(html, /Free U\.S\. standard shipping\./);
   }
-  assert.match(htmlFor('/'), /CHRISTMAS SALE: \$20 OFF ALL GLOVES WITH CODE ELFONTHESHELF · FREE U\.S\. SHIPPING<\/p>/);
+  assert.match(htmlFor('/'), /FREE U\.S\. SHIPPING ON ALL GLOVES<\/p>/);
   const bundles = readdirSync(join(root, 'dist/assets')).filter(name => /^index-.*\.js$/.test(name));
   assert.equal(bundles.length, 1);
   const bundle = read(`dist/assets/${bundles[0]}`);
@@ -279,7 +279,7 @@ test('full-size pages ship breadcrumbs and an availability-free offer, with purc
   for (const model of ['mi26', 'bl50', 'cm24', 'or17']) {
     const html = htmlFor(`/product/${model}`);
     assert.match(html, /data-anawin-breadcrumbs/, model);
-    assert.equal(jsonLd(html, 'data-anawin-product')[0].offers.price, '295.00', model);
+    assert.equal(jsonLd(html, 'data-anawin-product')[0].offers.price, '280.00', model);
     assert.doesNotMatch(html, /schema\.org\/(InStock|PreOrder)/, model);
     assert.doesNotMatch(html, /data-add=|data-sticky-add|data-break-in|Add to cart — Coming soon/, model);
     assert.doesNotMatch(html, /Available Now|Estimated to ship:|>Preorder</, model);
@@ -304,11 +304,11 @@ test('full-size product routes replace both legacy URL formats throughout built 
   }
 });
 
-test('prerendered full-size prices and setup totals are $295 with purchase disabled until Shopify loads', () => {
+test('prerendered full-size prices and setup totals are $280 with purchase disabled until Shopify loads', () => {
   for (const product of fullSizeProducts) {
     const html = htmlFor(productPath(product));
-    assert.match(html, /class="price">\$295<\/p>/);
-    assert.match(html, /No break-in service\. Total before shipping\/tax: \$295\./);
+    assert.match(html, /class="price">\$280<\/p>/);
+    assert.match(html, /No break-in service\. Total before shipping\/tax: \$280\./);
     assert.doesNotMatch(html, /\$290|\$365|data-add="/);
     assert.match(html, /class="add-button" disabled[^>]*>Checking availability…<\/button>/);
   }
@@ -362,7 +362,7 @@ test('raw HTML for all seven gloves has one Product and Offer with the expected 
     }
   };
   const products = [...localProducts.map(product => [product, '155.00', trainerShipping]),
-    ...fullSizeProducts.map(product => [product, '295.00', { '@type': 'OfferShippingDetails', hasShippingService: { '@id': usShippingServiceId } }])];
+    ...fullSizeProducts.map(product => [product, '280.00', { '@type': 'OfferShippingDetails', hasShippingService: { '@id': usShippingServiceId } }])];
   assert.equal(products.length, 7);
   for (const [product, price, shippingDetails] of products) {
     const path = productPath(product);

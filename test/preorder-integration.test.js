@@ -93,7 +93,7 @@ test('PREORDER30 and WRECKER100 together survive the snapshot write and checkout
       const gloves = (f?.lines || []).filter(line => line.merchandise.product.handle === 'mi26').reduce((sum, line) => sum + line.quantity, 0);
       const allocation = (amount, code) => ({ discountedAmount: { amount: String(amount), currencyCode: 'USD' }, targetType: 'LINE_ITEM', sourceDiscountApplication: { code } });
       const state = { discountCodes: codes.map(code => ({ code, applicable: true })), discountAllocations: {}, discountedPrices: {} };
-      if (keys.includes('preorder30')) { state.discountAllocations.mi26 = [allocation(30 * gloves, 'PREORDER30')]; state.discountedPrices.mi26 = '265.00'; }
+      if (keys.includes('preorder30')) { state.discountAllocations.mi26 = [allocation(30 * gloves, 'PREORDER30')]; state.discountedPrices.mi26 = '250.00'; }
       if (keys.includes('wrecker100')) { state.discountAllocations['full-size-glove-break-in-service'] = [allocation(75, 'WRECKER100')]; state.discountedPrices['full-size-glove-break-in-service'] = String((75 * gloves - 75) / gloves); }
       return state;
     };
