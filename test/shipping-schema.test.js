@@ -59,7 +59,7 @@ test('client navigation keeps the full-size shipping reference and places the sh
 
 test('a Worker-refreshed in-stock offer keeps its shipping reference through the rewrite and client navigation', () => {
   const head = renderSeoHead('/product/mi26');
-  const { html } = applyOffer(`<html><head>${head}</head><body></body></html>`, { price: '295.00', currency: 'USD', availability: 'https://schema.org/InStock' });
+  const { html } = applyOffer(`<html><head>${head}</head><body></body></html>`, { price: '280.00', currency: 'USD', availability: 'https://schema.org/InStock' });
   const live = JSON.parse(/<script type="application\/ld\+json" data-anawin-product data-anawin-live-offer>([^<]*)<\/script>/.exec(html)[1]);
   assert.deepEqual(live.offers, { ...productJsonLd('/product/mi26').offers, availability: 'https://schema.org/InStock' });
   assert.deepEqual(live.offers.shippingDetails, reference);

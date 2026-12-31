@@ -11,7 +11,7 @@ import { FULL_SIZE_SERVICE_PRODUCT, FULL_SIZE_SERVICE_VARIANT } from '../../test
 
 export const FULL_SIZE_SERVICE_HANDLE = 'full-size-glove-break-in-service';
 const HANDED = ['mi26', 'bl50', 'or17'];
-const PRICES = { mi26: '295.00', bl50: '295.00', or17: '295.00', cm24: '295.00', br16: '155.00', ob16: '155.00', cl16: '155.00',
+const PRICES = { mi26: '280.00', bl50: '280.00', or17: '280.00', cm24: '280.00', br16: '155.00', ob16: '155.00', cl16: '155.00',
   'break-in': '20.00', [FULL_SIZE_SERVICE_HANDLE]: '75.00' };
 const VARIANTS = { mi26: 'gid://variant/mi26-right', bl50: 'gid://variant/bl50-right', or17: 'gid://variant/or17-right', cm24: 'gid://variant/cm24-right',
   br16: 'gid://variant/br16', ob16: 'gid://variant/ob16', cl16: 'gid://variant/cl16', 'break-in': 'gid://variant/service',

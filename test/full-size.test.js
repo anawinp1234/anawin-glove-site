@@ -27,7 +27,7 @@ test('shared product routes choose the glove type and full-size pages wait for S
       assert.match(html, /class="pdp full-size-pdp"/);
       assert.match(html, /<button type="button" class="add-button" disabled[^>]*>Unavailable<\/button>/);
       assert.doesNotMatch(html, /data-add=|data-break-in/);
-      assert.equal(productJsonLd(path).offers.price, '295.00');
+      assert.equal(productJsonLd(path).offers.price, '280.00');
     } else {
       assert.match(html, new RegExp(`data-add="${product.id}"`));
       assert.match(html, /data-break-in/);
@@ -196,7 +196,7 @@ test('full-size shaping groups have distinct native radio names, helper text and
 test('the full-size setup is a collapsed dropdown with one row per choice and the total in its summary', () => {
   const html = renderer.route('/product/mi26');
   const setup = html.match(/<details class="full-size-setup" data-full-size-setup>[\s\S]*?<\/details>/)[0];
-  assert.match(setup, /<summary><span class="full-size-setup-heading"><strong>Your setup<\/strong><small data-full-size-setup-status>1 choice left<\/small><\/span><span class="full-size-setup-total"><strong data-full-size-setup-total>\$295<\/strong><small>before shipping &amp; tax<\/small><\/span>/);
+  assert.match(setup, /<summary><span class="full-size-setup-heading"><strong>Your setup<\/strong><small data-full-size-setup-status>1 choice left<\/small><\/span><span class="full-size-setup-total"><strong data-full-size-setup-total>\$280<\/strong><small>before shipping &amp; tax<\/small><\/span>/);
   assert.deepEqual([...setup.matchAll(/<dt>([^<]+)<\/dt>/g)].map(match => match[1]), ['Glove', 'Throw hand', 'Wrist fit', 'Break-in']);
   assert.match(setup, /<dt>Throw hand<\/dt><dd class="is-missing">Choose one<\/dd>/);
   assert.match(setup, /<dt>Break-in<\/dt><dd>None<\/dd>/);
