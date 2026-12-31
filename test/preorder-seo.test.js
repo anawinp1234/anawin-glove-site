@@ -13,7 +13,7 @@ const comingSoonCatalog = fullSizeProducts.map(product => ({ ...product, comingS
 const preorderCatalog = comingSoonCatalog.map(product => product.id === 'full-mint'
   ? { ...product, comingSoon: false, preorder: { enabled: true, shipEstimate: ESTIMATE } } : product);
 const storefront = (nodes, metafield) => ({ data: { product: { ...(metafield === undefined ? {} : { preorderShipEstimate: metafield === null ? null : { value: metafield } }), variants: { nodes } } } });
-const variant = (amount = '295.0', availableForSale = true, currencyCode = 'USD') => ({ availableForSale, price: { amount, currencyCode } });
+const variant = (amount = '280.0', availableForSale = true, currencyCode = 'USD') => ({ availableForSale, price: { amount, currencyCode } });
 const memoryCache = () => {
   const map = new Map();
   return { map, match: async key => map.get(key.url)?.clone(), put: async (key, value) => { map.set(key.url, value); } };
@@ -29,7 +29,7 @@ test('released full-size pages publish an Offer without build-time availability,
   assert.equal(PREORDER_CHECKOUT.chargedInFullAtCheckout, true);
   for (const product of fullSizeProducts) {
     const path = productPath(product);
-    assert.equal(productJsonLd(path).offers.price, '295.00', path);
+    assert.equal(productJsonLd(path).offers.price, '280.00', path);
     const built = readFileSync(new URL(`../dist${path}.html`, import.meta.url), 'utf8');
     assert.match(built, /data-anawin-product/, path);
     assert.doesNotMatch(built, /schema\.org\/(InStock|PreOrder)|Add to cart — Coming soon/, path);
@@ -40,7 +40,7 @@ test('released full-size pages publish an Offer without build-time availability,
 
 test('released full-size offers use live availability across throw-hand variants', () => {
   const options = offerPageFor('/product/mi26');
-  const unavailable = variant('295.00', false);
+  const unavailable = variant('280.00', false);
   assert.equal(offerFromStorefront(storefront([unavailable, variant()], ESTIMATE), options).availability,
     'https://schema.org/InStock');
   assert.equal(offerFromStorefront(storefront([unavailable, unavailable]), options).availability,
@@ -52,7 +52,7 @@ test('a configured preorder gets a Product offer without build-time availability
   const data = productJsonLd('/product/mi26', { fullSize: preorderCatalog });
   assert.equal(data['@type'], 'Product');
   assert.deepEqual(data.offers, {
-    '@type': 'Offer', url: 'https://anawinofficial.com/product/mi26', priceCurrency: 'USD', price: '295.00',
+    '@type': 'Offer', url: 'https://anawinofficial.com/product/mi26', priceCurrency: 'USD', price: '280.00',
     shippingDetails: { '@type': 'OfferShippingDetails', hasShippingService: { '@id': 'https://anawinofficial.com/shipping#us-standard-shipping' } }
   });
   assert.equal(data.image, 'https://anawinofficial.com/images/full-size/mint-back.jpg');
@@ -85,12 +85,12 @@ test('the prerender refuses to ship a page that claims availability', () => {
 
 test('the Worker publishes PreOrder, never InStock, for a confirmed preorder', () => {
   const pre = { preorderEstimate: ESTIMATE };
-  assert.deepEqual(offerFromStorefront(storefront([variant(), variant()], ESTIMATE), pre), { price: '295.00', currency: 'USD', availability: 'https://schema.org/PreOrder' });
-  assert.equal(offerFromStorefront(storefront([variant(), variant('295.0', false)], ` ${ESTIMATE} `), pre).availability, 'https://schema.org/PreOrder');
-  assert.equal(offerFromStorefront(storefront([variant('295.0', false), variant('295.0', false)], ESTIMATE), pre).availability, 'https://schema.org/OutOfStock');
+  assert.deepEqual(offerFromStorefront(storefront([variant(), variant()], ESTIMATE), pre), { price: '280.00', currency: 'USD', availability: 'https://schema.org/PreOrder' });
+  assert.equal(offerFromStorefront(storefront([variant(), variant('280.0', false)], ` ${ESTIMATE} `), pre).availability, 'https://schema.org/PreOrder');
+  assert.equal(offerFromStorefront(storefront([variant('280.0', false), variant('280.0', false)], ESTIMATE), pre).availability, 'https://schema.org/OutOfStock');
   for (const payload of [
-    storefront([variant()], 'mid-December 2026'), storefront([variant()], null), storefront([variant()]), storefront([variant()], '  '), storefront([]), storefront([variant('295.0'), variant('305.0')]),
-    storefront([variant('295.0', true, 'CAD')]), storefront([variant('0')]), storefront([variant('295.0', 'yes')]),
+    storefront([variant()], 'mid-December 2026'), storefront([variant()], null), storefront([variant()]), storefront([variant()], '  '), storefront([]), storefront([variant('280.0'), variant('305.0')]),
+    storefront([variant('280.0', true, 'CAD')]), storefront([variant('0')]), storefront([variant('295.0', 'yes')]),
     storefront(Array.from({ length: 20 }, () => variant())), { data: { product: null } }, { errors: [{ message: 'x' }] }, null
   ]) assert.equal(offerFromStorefront(payload, pre), null, JSON.stringify(payload));
   // Trainer offers are unchanged.

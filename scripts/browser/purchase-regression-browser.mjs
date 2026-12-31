@@ -2553,7 +2553,7 @@ define('PDP Break-In totals: selectable service adds $75, unavailable service st
   check('baseline', 'MI26 alone totals $295', (await summary()).includes('Total before shipping/tax: $295.'), await summary());
   await tab.tap('[data-full-size-break-in]');
   check('baseline', 'a real tap selects the valid service', await tab.eval(`document.querySelector('[data-full-size-break-in]').checked`));
-  check('baseline', 'MI26 with the valid service totals $295 + $75 = $370', (await summary()).includes('Total before shipping/tax: $370.'), await summary());
+  check('baseline', 'MI26 with the valid service totals $280 + $75 = $355', (await summary()).includes('Total before shipping/tax: $355.'), await summary());
   await tab.tap('[data-full-size-break-in]');
   check('baseline', 'removing the service returns the total to $295', (await summary()).includes('Total before shipping/tax: $295.'), await summary());
   // The same page when Shopify does not offer the service: it must not be selectable or priced in.

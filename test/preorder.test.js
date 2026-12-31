@@ -13,8 +13,8 @@ import { productPath } from '../src/seo.js';
 const ESTIMATE = 'first week of December 2026';
 const mint = fullSizeProducts.find(product => product.id === 'full-mint');
 const variants = [
-  { id: 'gid://variant/mi26-right', availableForSale: true, selectedOptions: [{ name: 'Throwing Hand', value: 'Right' }], price: { amount: '295.00', currencyCode: 'USD' } },
-  { id: 'gid://variant/mi26-left', availableForSale: true, selectedOptions: [{ name: 'Throwing Hand', value: 'Left' }], price: { amount: '295.00', currencyCode: 'USD' } }
+  { id: 'gid://variant/mi26-right', availableForSale: true, selectedOptions: [{ name: 'Throwing Hand', value: 'Right' }], price: { amount: '280.00', currencyCode: 'USD' } },
+  { id: 'gid://variant/mi26-left', availableForSale: true, selectedOptions: [{ name: 'Throwing Hand', value: 'Left' }], price: { amount: '280.00', currencyCode: 'USD' } }
 ];
 const preorderMint = (overrides = {}) => ({ ...mint, comingSoon: false, preorder: { enabled: true, shipEstimate: ESTIMATE },
   available: true, variants, merchandiseId: variants[0].id, shopifyPreorderShipEstimate: ESTIMATE, ...overrides });
@@ -80,7 +80,7 @@ test('preorder is active only with every condition met, and fails closed otherwi
 
 test('an active preorder PDP shows the status, Preorder button and estimate beside the purchase controls', () => {
   const html = pdp(preorderMint());
-  assert.match(html, /<p class="price">\$295<\/p><p class="preorder-status"><span class="preorder-badge">Preorder<\/span><\/p>/);
+  assert.match(html, /<p class="price">\$280<\/p><p class="preorder-status"><span class="preorder-badge">Preorder<\/span><\/p>/);
   assert.match(html, /<p data-full-size-error role="alert" tabindex="-1" hidden><\/p>\s*<p id="full-size-ship-estimate" class="preorder-ship-estimate">Estimated to ship: first week of December 2026<\/p>\s*<p id="full-size-payment-note" class="preorder-payment-note">Preorders are paid in full at checkout, the same as in-stock items.<\/p>\s*<button type="button" class="add-button" data-add="full-mint" aria-describedby="full-size-ship-estimate full-size-payment-note full-size-setup-summary">Preorder<\/button>/);
   assert.doesNotMatch(html, /coming-soon-price|Add to cart|Get notified at launch|when this glove launches/);
   assert.doesNotMatch(html, /in stock|ships now|ready to ship|only \d+ left|hurry|limited time|countdown/i);
@@ -89,12 +89,12 @@ test('an active preorder PDP shows the status, Preorder button and estimate besi
   assert.match(html, /name="full-size-throw-hand" value="Left-Hand Throw \(worn on right hand\)"/);
   assert.match(html, /name="wrist-fit" value="regular" checked/);
   assert.match(html, /<input type="checkbox" data-full-size-break-in  aria-controls="full-size-break-in-options"/);
-  assert.match(html, /data-full-size-setup-summary data-price="295"/);
+  assert.match(html, /data-full-size-setup-summary data-price="280"/);
   assert.equal((html.match(/Estimated to ship:/g) || []).length, 1);
 });
 
 test('a Shopify price stays authoritative on the preorder page', () => {
-  assert.match(pdp(preorderMint({ price: 295 })), /<p class="price">\$295<\/p>[\s\S]*data-price="295"/);
+  assert.match(pdp(preorderMint({ price: 280 })), /<p class="price">\$280<\/p>[\s\S]*data-price="280"/);
 });
 
 test('blocked preorders render a calm unavailable state without Preorder or an estimate', () => {
@@ -161,13 +161,13 @@ const row = (product, cartLine) => renderCartRow({ product, line: cartLine, serv
 const trainer = { ...localProducts.find(product => product.id === 'blue'), available: true };
 
 test('cart rows mark only the preorder glove, derived from product data rather than line attributes', () => {
-  const preorderLine = { ...line('glove-1', 'full-mint', 295), throwingHand: 'Right' };
+  const preorderLine = { ...line('glove-1', 'full-mint', 280), throwingHand: 'Right' };
   const html = row(preorderMint(), preorderLine);
   assert.match(html, /<h3>MI26-JP<\/h3><p>Mint \/ Silver<\/p><p class="cart-preorder-note">Preorder · Estimated to ship: first week of December 2026<\/p><p>Throwing Hand: Right<\/p>/);
   assert.deepEqual(preorderLine.attributes, [], 'no attribute was added to the glove line');
   assert.doesNotMatch(row(trainer, line('glove-2', 'blue', 155)), /cart-preorder|Preorder|Estimated to ship/);
-  assert.doesNotMatch(row({ ...mint, comingSoon: true, preorder: { enabled: false, shipEstimate: null }, available: true }, line('glove-3', 'full-mint', 295)), /cart-preorder|Preorder/);
-  const blocked = row(preorderMint({ shopifyPreorderShipEstimate: 'mid-December 2026' }), line('glove-4', 'full-mint', 295));
+  assert.doesNotMatch(row({ ...mint, comingSoon: true, preorder: { enabled: false, shipEstimate: null }, available: true }, line('glove-3', 'full-mint', 280)), /cart-preorder|Preorder/);
+  const blocked = row(preorderMint({ shopifyPreorderShipEstimate: 'mid-December 2026' }), line('glove-4', 'full-mint', 280));
   assert.match(blocked, /<p class="cart-preorder-note cart-preorder-blocked">Not available to order right now\. Remove it to continue to checkout\.<\/p>/);
   assert.doesNotMatch(blocked, /Estimated to ship/);
 });
